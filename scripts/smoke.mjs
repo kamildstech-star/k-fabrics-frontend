@@ -37,6 +37,13 @@ const endpoints = {
   'GET /api/v1/products/facets': {
     data: { sizes: [{ id: 's', label: 'S' }], fabrics: [], pieces: [], colors: [] },
   },
+  'GET /api/v1/checkout/delivery': {
+    data: {
+      coverage_mode: 'verified_list',
+      cities: [{ id: 'fixture-city', label: 'Fixture City' }],
+      standard_fee: 250, free_shipping_at: 5000,
+    },
+  },
   'GET /api/v1/stitching-services': { data: [] },
   [`GET /api/v1/products/${product.slug}`]: { data: productDetail },
   'GET /api/v1/products/malformed-pdp': { data: null },
@@ -109,6 +116,12 @@ try {
     await delay(100)
   }
   assert.ok(ready, 'Nitro should start and serve FAQ')
+  const shipping = await get('/policies/shipping')
+  assert.equal(shipping.status, 200)
+  const shippingHtml = await shipping.text()
+  assert.match(shippingHtml, /Fixture City/)
+  assert.match(shippingHtml, /Standard delivery is Rs\. 250/)
+  assert.doesNotMatch(shippingHtml, /150\+ cities/)
   for (const path of ['/', '/shop', '/stitching', '/checkout', '/track-order', `/products/${product.slug}`]) {
     const response = await get(path)
     assert.equal(response.status, 200, path)

@@ -16,14 +16,6 @@ onMounted(() => {
   cart.initCart()
 })
 
-const freeShippingThreshold = 5000
-const progressPercent = computed(() => {
-  return Math.min(100, Math.round((cart.subtotal / freeShippingThreshold) * 100))
-})
-const remainingForFreeShipping = computed(() => {
-  return Math.max(0, freeShippingThreshold - cart.subtotal)
-})
-
 const formatPrice = (value: number) => {
   return 'Rs. ' + Number(value).toLocaleString('en-PK')
 }
@@ -63,23 +55,9 @@ const formatPrice = (value: number) => {
           </button>
         </div>
 
-        <!-- Free Delivery Threshold Bar -->
         <div class="shrink-0 border-b border-brand-border bg-brand-cream px-4 py-3 text-xs sm:px-6">
-          <div v-if="remainingForFreeShipping > 0" class="text-brand-muted">
-            {{ $tr("Add {amount} more for Free Delivery", { amount: formatPrice(remainingForFreeShipping) }) }}
-          </div>
-          <div v-else class="text-brand-gold font-medium flex items-center space-x-1 rtl:space-x-reverse">
-            <svg class="w-4 h-4 text-brand-gold inline" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
-            <span>{{ $tr("You have unlocked Free Nationwide Delivery!") }}</span>
-          </div>
-          <div class="w-full bg-brand-border h-1 mt-2 overflow-hidden">
-            <div
-              class="bg-brand-gold-decoration h-full transition-all duration-300"
-              :style="{ width: `${progressPercent}%` }"
-            />
-          </div>
+          {{ $tr("See the final delivery charge at checkout.") }}
+          <NuxtLink to="/policies/shipping" class="underline ms-1" @click="cart.closeCart()">{{ $tr("Shipping & Delivery") }}</NuxtLink>
         </div>
 
         <!-- Cart Items List -->

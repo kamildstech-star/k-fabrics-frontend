@@ -17,7 +17,7 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
             {{ $tr("Minimalist luxury ready-to-wear ladies clothing and bespoke custom tailoring. Crafted with fine organic lawn, linen, and silk for the modern silhouette.") }}
           </p>
           <div class="pt-2 text-xs text-brand-charcoal font-medium">
-            <span class="text-brand-gold-decoration me-1" aria-hidden="true">●</span> {{ $tr("Nationwide Delivery Across Pakistan") }}
+            <span class="text-brand-gold-decoration me-1" aria-hidden="true">●</span> {{ $tr("Delivery in Pakistan") }}
           </div>
         </div>
 

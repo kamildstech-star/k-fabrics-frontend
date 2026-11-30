@@ -5,6 +5,8 @@ import { useAuthStore } from '~/stores/auth'
 import { convertMeasurements, measurementPayload, requiredMeasurementLabels } from '~/utils/checkout'
 import { useRecentlyViewed } from '~/composables/useRecentlyViewed'
 import { productPageStatus, productSeo, seoJson } from '~/utils/seo'
+import { catalogPrice, chooseSize, colorKey, isCustomVariant, sizeKey, standardVariants, variantColors, variantPrice, variantSizes } from '~/utils/catalog-merchandising'
+import type { ProductVariant } from '~/utils/catalog-merchandising'
 
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase || 'http://localhost:8000/api/v1'
@@ -96,39 +98,12 @@ function endSwipe(event: TouchEvent) {
   activeImageIndex.value = (activeImageIndex.value + (x > 0 ? -1 : 1) + count) % count
 }
 
-// Active color selection
-const selectedColor = ref('')
-
-// Initialize selected color once product loads
-watch(
-  product,
-  (p) => {
-    const active = p?.variants?.filter((v: any) => v.is_active) || []
-    const firstVariant = active.find((v: any) => v.size !== 'Custom' && v.stock_quantity > 0)
-      ?? active.find((v: any) => v.size !== 'Custom') ?? active[0]
-    selectedColor.value = firstVariant?.color || ''
-  },
-  { immediate: true }
-)
-
-// Unique colors from active variants
-const availableColors = computed(() => {
-  if (!product.value?.variants) return []
-  const map = new Map<string, { color: string; color_hex?: string }>()
-  for (const v of product.value.variants) {
-    const color = v.color || ''
-    if (v.is_active && !map.has(color)) {
-      map.set(color, { color, color_hex: v.color_hex || '#1A1A1A' })
-    }
-  }
-  return Array.from(map.values()).filter(option => option.color || map.size === 1 || product.value.variants
-    .some((variant: any) => variant.is_active && variant.size !== 'Custom' && !variant.color))
-})
-
-// Active size selection
-const selectedSize = ref<string>('')
+// null means the customer has not chosen one of multiple colour options.
+const selectedColor = ref<string | null>(null)
+const selectedSize = ref('')
 const sizeError = ref(false)
 const sizeSelector = ref<HTMLElement | null>(null)
+const colorSelector = ref<HTMLElement | null>(null)
 const selectionError = ref('')
 
 // Custom Fit toggle & measurement form state
@@ -179,69 +154,105 @@ function chartMeasurement(value?: number) {
   return sizeGuideUnit.value === 'inches' ? `${amount}″` : `${Math.round(amount * 25.4) / 10} cm`
 }
 
-// Price calculation
-const effectiveBasePrice = computed(() => {
-  if (!product.value) return 0
-  return activeVariant.value?.price_override ?? product.value.sale_price ?? product.value.base_price
-})
-
-const finalUnitPrice = computed(() => {
-  let price = effectiveBasePrice.value
-  if (isCustomFit.value) {
-    price += customFitFee.value
-  }
-  return price
-})
-
-const formatPrice = (val: number) => 'Rs. ' + Number(val).toLocaleString('en-PK')
-
-// Available sizes for the product
-const sizeOrder = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL']
-const colorVariants = computed(() => (product.value?.variants || [])
-  .filter((v: any) => v.is_active && v.size !== 'Custom' && (v.color || '') === selectedColor.value))
+const variants = computed<ProductVariant[]>(() => product.value?.variants || [])
+const readyChoices = computed(() => standardVariants(variants.value))
+const customChoices = computed(() => variants.value.filter(variant => variant.is_active && isCustomVariant(variant)).sort((a, b) => a.id - b.id))
+const availableColors = computed(() => variantColors([
+  ...readyChoices.value,
+  ...(product.value?.tailoring_checkout_available === true || !readyChoices.value.length ? customChoices.value : []),
+]))
+const selectedColorName = computed(() => availableColors.value.find(option => option.key === selectedColor.value)?.color || '')
+const selectedSizeOptions = computed(() => chooseSize(readyChoices.value, selectedSize.value))
+const displayedColors = computed(() => selectedColor.value === null && selectedSizeOptions.value.choices.length
+  ? selectedSizeOptions.value.choices : availableColors.value)
+const chooseColorFirst = computed(() => selectedColor.value === null && displayedColors.value.length > 1)
+const colorVariants = computed(() => selectedColor.value === null
+  ? readyChoices.value : readyChoices.value.filter(variant => colorKey(variant.color) === selectedColor.value))
 const colorSizes = computed(() => {
-  const sizes = Array.from(new Set<string>(colorVariants.value.map((v: { size: string }) => v.size)))
-  const rank = (size: string) => sizeOrder.includes(size) ? sizeOrder.indexOf(size) : sizeOrder.length
-  return sizes.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'en', { numeric: true }))
+  const offered = variantSizes(colorVariants.value)
+  if (selectedSize.value && !offered.includes(selectedSize.value) && selectedSizeOptions.value.size) {
+    return variantSizes([...colorVariants.value, ...readyChoices.value.filter(variant => sizeKey(variant.size) === selectedSize.value)])
+  }
+  return offered
 })
-const getVariantForSize = (size: string) => colorVariants.value.find((v: any) => v.size === size) || null
+const getVariantForSize = (size: string) => selectedColor.value !== null
+  ? colorVariants.value.find(variant => sizeKey(variant.size) === size) ?? null : null
+const isSizeAvailable = (size: string) => selectedColor.value === null
+  ? colorVariants.value.some(variant => sizeKey(variant.size) === size && variant.stock_quantity > 0)
+  : Boolean((getVariantForSize(size)?.stock_quantity ?? 0) > 0)
 
-const isSizeAvailable = (size: string) => {
-  const variant = getVariantForSize(size)
-  return Boolean(variant && variant.stock_quantity > 0)
-}
-
-// Custom measurements require both an active SKU and verified payment availability.
 const customVariant = computed(() => {
-  const variants = product.value?.variants?.filter((variant: { size: string; is_active: boolean }) => variant.size === 'Custom' && variant.is_active) || []
-  if (!selectedColor.value) return variants.find((variant: { color?: string | null }) => !variant.color) || null
-  return variants.find((variant: { color?: string | null }) => variant.color === selectedColor.value)
-    ?? variants.find((variant: { color?: string | null }) => !variant.color)
-    ?? null
+  if (selectedColor.value === null) return null
+  return customChoices.value.find(variant => colorKey(variant.color) === selectedColor.value)
+    ?? customChoices.value.find(variant => !colorKey(variant.color)) ?? null
 })
 const customFitAvailable = computed(() => Boolean(customVariant.value && product.value?.tailoring_checkout_available === true))
 const activeVariant = computed(() => isCustomFit.value && customFitAvailable.value ? customVariant.value : getVariantForSize(selectedSize.value))
-watch(customFitAvailable, available => { if (!available) isCustomFit.value = false })
-
-// A colour change starts a new selection. Never silently substitute a different size.
-watch([slug, selectedColor], () => {
-  selectedSize.value = ''
-  sizeError.value = false
-  selectionError.value = ''
-})
-const isOutOfStock = computed(() => !isCustomFit.value && activeVariant.value && activeVariant.value.stock_quantity <= 0)
+const variantUnavailable = computed(() => Boolean(selectedSize.value && selectedColor.value !== null && !activeVariant.value && !isCustomFit.value))
+const isOutOfStock = computed(() => Boolean(!isCustomFit.value && activeVariant.value && activeVariant.value.stock_quantity <= 0))
 const includeTrousers = computed(() => product.value?.piece_type !== '1-piece')
 
+const pricePreview = computed(() => product.value ? catalogPrice(product.value,
+  selectedSize.value && selectedColor.value === null
+    ? readyChoices.value.filter(variant => sizeKey(variant.size) === selectedSize.value)
+    : colorVariants.value,
+) : null)
+const finalUnitPrice = computed(() => product.value
+  ? (activeVariant.value ? variantPrice(product.value, activeVariant.value) : (pricePreview.value?.low ?? variantPrice(product.value)))
+    + (isCustomFit.value ? customFitFee.value : 0)
+  : 0)
+const showFrom = computed(() => !activeVariant.value && Boolean(pricePreview.value && pricePreview.value.low !== pricePreview.value.high))
+const compareAt = computed(() => {
+  if (!product.value || isCustomFit.value) return undefined
+  return activeVariant.value ? catalogPrice(product.value, [activeVariant.value]).compareAt : pricePreview.value?.compareAt
+})
+const formatPrice = (val: number) => 'Rs. ' + Number(val).toLocaleString('en-PK')
+
+function resetOptionErrors() {
+  sizeError.value = false
+  selectionError.value = ''
+}
+
+function selectColor(color: string) {
+  selectedColor.value = color
+  resetOptionErrors()
+}
+
+function selectSize(size: string) {
+  selectedSize.value = size
+  isCustomFit.value = false
+  if (selectedColor.value === null && selectedSizeOptions.value.choices.length === 1) {
+    selectedColor.value = selectedSizeOptions.value.choices[0]?.key ?? null
+  }
+  resetOptionErrors()
+}
+
+function initializeOptions() {
+  if (!product.value) return
+  const requested = chooseSize(readyChoices.value, route.query.size)
+  const options = requested.size ? requested.choices : availableColors.value
+  selectedSize.value = requested.size
+  isCustomFit.value = false
+  selectedColor.value = options.length > 1 ? null : options[0]?.key ?? ''
+  resetOptionErrors()
+}
+watch([() => product.value?.id, () => route.query.size], initializeOptions, { immediate: true })
+watch(customFitAvailable, available => { if (!available) isCustomFit.value = false })
+
 function focusSizeChoice() {
-  const node = sizeSelector.value
+  const node = chooseColorFirst.value ? colorSelector.value : sizeSelector.value
   if (!node) return
-  const target = colorSizes.value.length
-    ? node.querySelector<HTMLElement>('button[data-size]')
-    : document.querySelector<HTMLElement>('#custom-fit-checkbox')
-  const focusTarget = target ?? node
+  const focusTarget = node.querySelector<HTMLElement>('button[data-size], button[data-color]')
+    ?? document.querySelector<HTMLElement>('#custom-fit-checkbox') ?? node
   focusTarget.focus({ preventScroll: true })
   node.scrollIntoView({ block: 'center' })
 }
+onMounted(async () => {
+  if (route.query.size && chooseColorFirst.value) {
+    await nextTick()
+    focusSizeChoice()
+  }
+})
 
 // Stock Alert Subscription
 const restockAlertsEnabled = computed(() => product.value?.restock_alerts_enabled === true)
@@ -473,6 +484,10 @@ const handleAddToCart = () => {
     selectionError.value = 'Custom fitting is unavailable online right now.'
     return
   }
+  if (chooseColorFirst.value) {
+    focusSizeChoice()
+    return
+  }
   if (!selectedSize.value && !isCustomFit.value) {
     sizeError.value = true
     focusSizeChoice()
@@ -504,7 +519,7 @@ const handleAddToCart = () => {
     name: product.value.name,
     slug: product.value.slug,
     size: isCustomFit.value ? 'Custom Fit' : selectedSize.value,
-    color: selectedColor.value || activeVariant.value.color,
+    color: activeVariant.value.color || undefined,
     price: finalUnitPrice.value,
     image: product.value.primary_image,
     quantity: 1,
@@ -573,14 +588,14 @@ const productWhatsApp = computed(() => product.value
            Desktop keeps the full gallery next to the buying information. -->
       <div class="pdp-grid grid gap-y-4 lg:gap-x-14 lg:gap-y-6">
         <header class="pdp-intro min-w-0 space-y-1.5 lg:space-y-4 lg:border-b lg:border-brand-border lg:pb-5">
-          <p v-if="product.fabric_type || product.piece_type || (availableColors.length === 1 && selectedColor)" class="text-xs uppercase tracking-wider text-brand-gold font-semibold">
-            {{ [product.fabric_type, product.piece_type, availableColors.length === 1 ? selectedColor : ''].filter(Boolean).join(' · ') }}
+          <p v-if="product.fabric_type || product.piece_type || (availableColors.length === 1 && selectedColorName)" class="text-xs uppercase tracking-wider text-brand-gold font-semibold">
+            {{ [product.fabric_type, product.piece_type, availableColors.length === 1 ? selectedColorName : ''].filter(Boolean).join(' · ') }}
           </p>
           <h1 class="font-serif text-[1.65rem] sm:text-4xl font-bold text-brand-charcoal leading-tight break-words">{{ product.name }}</h1>
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1" aria-live="polite" aria-atomic="true">
-            <span class="font-serif text-xl sm:text-3xl font-bold text-brand-charcoal">{{ formatPrice(finalUnitPrice) }}</span>
-            <template v-if="product.sale_price != null && Number(product.sale_price) < Number(product.base_price) && activeVariant?.price_override == null && !isCustomFit">
-              <del class="text-brand-muted text-sm"><span class="sr-only">{{ $tr("Original price") }} </span>{{ formatPrice(product.base_price) }}</del>
+            <span class="font-serif text-xl sm:text-3xl font-bold text-brand-charcoal">{{ showFrom ? $tr("From {arg0}", { arg0: formatPrice(finalUnitPrice) }) : formatPrice(finalUnitPrice) }}</span>
+            <template v-if="compareAt !== undefined">
+              <del class="text-brand-muted text-sm"><span class="sr-only">{{ $tr("Original price") }} </span>{{ formatPrice(compareAt) }}</del>
               <span class="bg-brand-charcoal text-white text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5">{{ $tr("Sale") }}</span>
             </template>
             <span v-if="isCustomFit" class="text-xs text-brand-gold font-medium">{{ $tr("Includes") }} {{ formatPrice(customFitFee) }} {{ $tr("custom fitting") }}</span>
@@ -646,34 +661,36 @@ const productWhatsApp = computed(() => product.value
           </div>
         </div>
 
-        <div class="pdp-buy min-w-0">
+        <div id="product-options" class="pdp-buy min-w-0 scroll-mt-28">
           <div class="space-y-4 lg:space-y-6">
             <!-- Color Swatches (if available) -->
-            <div v-if="availableColors.length > 1" class="space-y-1.5 lg:space-y-2.5">
+            <div v-if="displayedColors.length > 1" ref="colorSelector" tabindex="-1" class="space-y-1.5 lg:space-y-2.5">
               <div class="flex items-center justify-between">
                 <span class="text-xs uppercase tracking-luxury text-brand-charcoal font-medium">
-                  {{ $tr("Color:") }} <span class="font-semibold text-brand-charcoal">{{ selectedColor || 'Not specified' }}</span>
+                  {{ $tr("Color:") }} <span class="font-semibold text-brand-charcoal">{{ selectedColor === null ? $tr('Choose a color') : selectedColorName || $tr('Colour not specified') }}</span>
                 </span>
               </div>
+              <p v-if="chooseColorFirst && selectedSize" class="text-sm">{{ $tr("Choose a color for size {arg0}.", { arg0: selectedSize }) }}</p>
               <div role="group" :aria-label="$tr('Colour')" class="flex flex-wrap items-center gap-2">
                 <button
-                  v-for="item in availableColors"
-                  :key="item.color"
+                  v-for="item in displayedColors"
+                  :key="item.key"
+                  data-color
                   type="button"
                   class="w-11 h-11 rounded-full border-2 transition-all p-1.5"
                   :class="[
-                    selectedColor === item.color
+                    selectedColor === item.key
                       ? 'border-brand-charcoal ring-2 ring-brand-charcoal/30'
                       : 'border-brand-border hover:border-brand-charcoal'
                   ]"
                   :title="item.color || $tr('Colour not specified')"
                   :aria-label="item.color || $tr('Colour not specified')"
-                  :aria-pressed="selectedColor === item.color"
-                  @click="selectedColor = item.color"
+                  :aria-pressed="selectedColor === item.key"
+                  @click="selectColor(item.key)"
                 >
                   <span
                     class="block w-full h-full rounded-full border border-black/10"
-                    :style="{ backgroundColor: item.color_hex || '#FFFFFF' }"
+                    :style="{ backgroundColor: item.hex || '#FFFFFF' }"
                   />
                 </button>
               </div>
@@ -710,7 +727,7 @@ const productWhatsApp = computed(() => product.value
                         : 'border-brand-border bg-brand-cream/60 text-brand-muted hover:border-brand-charcoal'
                   ]"
                   :aria-pressed="selectedSize === size && !isCustomFit"
-                  @click="selectedSize = size; isCustomFit = false; sizeError = false; selectionError = ''"
+                  @click="selectSize(size)"
                 >
                   <span>{{ size }}</span>
                   <span
@@ -718,12 +735,13 @@ const productWhatsApp = computed(() => product.value
                     class="text-[9px] leading-tight"
                     :class="[selectedSize === size && !isCustomFit ? 'text-amber-200' : 'text-amber-700 font-semibold']"
                   >
-                    {{ $tr("Sold Out") }}
+                    {{ selectedColor !== null && !getVariantForSize(size) ? $tr("Unavailable in this color") : $tr("Sold Out") }}
                   </span>
                 </button>
               </div>
 
               <p v-if="!colorSizes.length && !customFitAvailable" role="status" class="text-sm">{{ $tr("This item is currently unavailable.") }}</p>
+              <p v-if="variantUnavailable" role="status" class="text-sm">{{ $tr("This size is not available in this color. Choose another size or color.") }}</p>
               <p v-if="sizeError" role="alert" class="text-sm text-red-800 font-medium">
                 {{ customFitAvailable ? $tr("Select a size or choose Custom Fit.") : $tr("Select a size before adding to bag.") }}
               </p>
@@ -1019,7 +1037,7 @@ const productWhatsApp = computed(() => product.value
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
                 </svg>
-                <span>{{ activeVariant ? $tr("Add to Bag") : $tr("Choose a size") }}</span>
+                <span>{{ activeVariant ? $tr("Add to Bag") : chooseColorFirst ? $tr("Choose a color") : $tr("Choose a size") }}</span>
               </button>
 
               <a
@@ -1075,7 +1093,7 @@ const productWhatsApp = computed(() => product.value
                   </span>
                 </button>
                 <div id="pdp-details" v-show="activeAccordions.details" class="pt-3 text-xs text-brand-muted leading-relaxed space-y-2">
-                  <p>{{ product.description }}</p>
+                  <ProductDescription :description="product.description" />
                   <p v-if="product.fit_notes" class="whitespace-pre-line"><strong>{{ $tr("Fit:") }}</strong> {{ product.fit_notes }}</p>
                   <ul class="list-disc ps-4 space-y-1 text-brand-charcoal">
                     <li><strong class="font-medium">{{ $tr("Fabric:") }}</strong> {{ product.fabric_type }}</li>
@@ -1486,7 +1504,7 @@ const productWhatsApp = computed(() => product.value
       <div class="flex-1">
         <p class="text-xs text-brand-muted leading-none">{{ isCustomFit ? $tr("Custom fit") : selectedSize ? $tr("Size {arg0}", { arg0: selectedSize }) : $tr("Select a size") }}</p>
         <p class="font-serif text-base font-bold text-brand-charcoal leading-tight">
-          {{ formatPrice(finalUnitPrice) }}
+          {{ showFrom ? $tr("From {arg0}", { arg0: formatPrice(finalUnitPrice) }) : formatPrice(finalUnitPrice) }}
         </p>
       </div>
 
@@ -1506,7 +1524,7 @@ const productWhatsApp = computed(() => product.value
         class="flex-1 min-h-11 px-2 py-3 bg-brand-charcoal text-white text-xs uppercase tracking-wider font-medium"
         @click="activeVariant ? handleAddToCart() : focusSizeChoice()"
       >
-        {{ activeVariant ? $tr("Add to Bag") : $tr("Choose a size") }}
+        {{ activeVariant ? $tr("Add to Bag") : chooseColorFirst ? $tr("Choose a color") : $tr("Choose a size") }}
       </button>
     </div>
 

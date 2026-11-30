@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { apiError, apiStatus } from '~/utils/api-error'
+import { expiredCodCopy, formatPakistanDeadline, pendingCodDeadlineCopy } from '~/utils/checkout-localization'
 import { formatPrice } from '~/utils/checkout'
 import type { OrderTracking } from '~/utils/checkout'
 import type { OrderReceipt } from '~/utils/order-receipt'
@@ -33,6 +34,10 @@ const stages = [
 const { $tr: tr } = useNuxtApp()
 const statusLabel = (status: string) => tr(status === 'awaiting_fabric' ? 'awaiting fabric or deposit' : status.replaceAll('_', ' '))
 const orderStage = computed(() => stages.findIndex(stage => stage.key === result.value?.order_status))
+const codDeadline = computed(() => result.value?.order_status === 'pending'
+  ? formatPakistanDeadline(result.value.cod_confirmation_expires_at) : '')
+const codExpired = computed(() => result.value?.order_status === 'cancelled'
+  && result.value.cancellation_reason_code === 'cod_confirmation_expired')
 const formattedDate = computed(() => {
   if (!result.value?.created_at) return ''
   return new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeZone: 'Asia/Karachi' }).format(new Date(result.value.created_at))
@@ -127,6 +132,10 @@ onMounted(() => {
           <template v-if="result.courier_name"><dt>{{ $tr("Courier") }}</dt><dd>{{ result.courier_name }}</dd></template>
           <template v-if="result.tracking_number"><dt>{{ $tr("Tracking number") }}</dt><dd class="break-all"><bdi dir="ltr">{{ result.tracking_number }}</bdi></dd></template>
         </dl>
+        <p v-if="codDeadline" class="border border-brand-border bg-brand-cream p-3">
+          {{ $tr(pendingCodDeadlineCopy, { deadline: codDeadline }) }}
+        </p>
+        <p v-else-if="codExpired" class="border border-brand-border bg-brand-cream p-3">{{ $tr(expiredCodCopy) }}</p>
         <div v-if="result.bank_balance" class="space-y-2 border-t border-brand-border pt-4">
           <h3 class="font-semibold">{{ $tr("Bank transfer balance") }}</h3>
           <template v-if="result.bank_balance.advance_remaining > 0 || result.bank_balance.balance_remaining > 0">

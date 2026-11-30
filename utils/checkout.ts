@@ -44,6 +44,8 @@ export interface OrderTracking {
   order_number: string
   order_status: string
   payment_status: string
+  cod_confirmation_expires_at?: string | null
+  cancellation_reason_code?: string | null
   courier_name?: string | null
   tracking_number?: string | null
   created_at: string

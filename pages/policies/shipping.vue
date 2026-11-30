@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import { formatPrice } from '~/utils/checkout'
+
+const { delivery, deliveryStatus, refreshDelivery } = useDeliveryCoverage()
+
 useSeoMeta({
   title: 'Shipping & Delivery Policy | K. Fabrics Pakistan',
-  description: 'Nationwide shipping timelines, courier partners, and free delivery thresholds across Pakistan. 2–4 days for Pret, 5–7 days for Custom Atelier Stitching.',
+  description: 'Check delivery coverage, shipping fees and private order tracking for K. Fabrics.',
   ogTitle: 'Shipping & Delivery Policy | K. Fabrics',
-  ogDescription: 'Nationwide COD delivery timelines, courier partners, and free delivery terms for luxury ladies wear in Pakistan.',
+  ogDescription: 'Check K. Fabrics delivery coverage, shipping fees and order tracking.',
 })
 </script>
 
@@ -22,13 +26,13 @@ useSeoMeta({
     <article class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <div class="border-b border-brand-border pb-8 mb-10">
         <span class="text-[10px] uppercase tracking-[0.25em] text-brand-gold font-semibold block mb-2">
-          {{ $tr("Nationwide Logistics & Fulfillment") }}
+          {{ $tr("Delivery in Pakistan") }}
         </span>
         <h1 class="font-serif text-3xl sm:text-4xl text-brand-charcoal font-normal">
           {{ $tr("Shipping & Delivery Policy") }}
         </h1>
         <p class="text-xs text-brand-muted mt-2">
-          {{ $tr("Delivering with care across 150+ cities and towns across Pakistan") }}
+          {{ $tr("Delivery availability and timing depend on your address.") }}
         </p>
       </div>
 
@@ -39,64 +43,26 @@ useSeoMeta({
             <span class="text-brand-gold font-mono text-sm">01.</span>
             <span>{{ $tr("Delivery Rates & Free Shipping") }}</span>
           </h2>
-          <p>
-            {{ $tr("We strive to keep premium delivery transparent and accessible nationwide:") }}
-          </p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-            <div class="p-4 border border-brand-border bg-brand-cream/30 space-y-1">
-              <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-semibold block">{{ $tr("Flat Standard Delivery") }}</span>
-              <p class="font-serif text-xl font-bold text-brand-charcoal">{{ $tr("Rs. 250") }}</p>
-              <p class="text-xs text-brand-muted">{{ $tr("Applied to orders below Rs. 5,000 anywhere in Pakistan.") }}</p>
-            </div>
-            <div class="p-4 border border-brand-gold/50 bg-brand-cream/50 space-y-1">
-              <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-semibold block">{{ $tr("Complimentary Shipping") }}</span>
-              <p class="font-serif text-xl font-bold text-brand-charcoal">{{ $tr("FREE") }}</p>
-              <p class="text-xs text-brand-muted">{{ $tr("Automatically applied on orders of Rs. 5,000 or above.") }}</p>
-            </div>
+          <p v-if="deliveryStatus === 'pending'" role="status">{{ $tr("Checking delivery coverage…") }}</p>
+          <div v-if="delivery" class="space-y-2">
+            <p v-if="delivery.free_shipping_at > 0">{{ $tr("Standard delivery is {fee}. Delivery is free when the subtotal before discounts reaches {threshold}.", { fee: formatPrice(delivery.standard_fee), threshold: formatPrice(delivery.free_shipping_at) }) }}</p>
+            <p v-else>{{ $tr("See the final delivery charge at checkout.") }}</p>
+            <p v-if="delivery.coverage_mode === 'verified_list' && delivery.cities.length">
+              <strong>{{ $tr("Supported delivery cities:") }}</strong> {{ delivery.cities.map(city => city.label).join(', ') }}
+            </p>
           </div>
+          <p v-else-if="deliveryStatus === 'error'">
+            {{ $tr("See the final delivery charge at checkout.") }}
+            <button type="button" class="underline ms-2" @click="refreshDelivery()">{{ $tr("Try again") }}</button>
+          </p>
         </section>
 
-        <!-- 2. Delivery Timelines -->
         <section class="space-y-3">
-          <h2 class="font-serif text-lg sm:text-xl font-semibold text-brand-charcoal flex items-center space-x-2 rtl:space-x-reverse">
-            <span class="text-brand-gold font-mono text-sm">02.</span>
-            <span>{{ $tr("Dispatch & Transit Timelines") }}</span>
+          <h2 class="font-serif text-lg sm:text-xl font-semibold text-brand-charcoal flex items-center gap-2">
+            <span class="text-brand-gold font-mono text-sm">02.</span>{{ $tr("Dispatch & Transit Timelines") }}
           </h2>
-          <div class="overflow-x-auto border border-brand-border">
-            <table class="w-full text-xs text-start">
-              <thead class="bg-brand-cream/70 text-[10px] uppercase tracking-luxury text-brand-muted border-b border-brand-border">
-                <tr>
-                  <th class="py-3 px-4">{{ $tr("Order Category") }}</th>
-                  <th class="py-3 px-4">{{ $tr("Production / Processing") }}</th>
-                  <th class="py-3 px-4">{{ $tr("Courier Transit Time") }}</th>
-                  <th class="py-3 px-4">{{ $tr("Total Estimated Arrival") }}</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-brand-border text-brand-charcoal">
-                <tr>
-                  <td class="py-3 px-4 font-semibold">{{ $tr("Ready-to-Wear (Pret)") }}</td>
-                  <td class="py-3 px-4 text-brand-muted">{{ $tr("Same-Day / Next-Day Dispatch") }}</td>
-                  <td class="py-3 px-4 text-brand-muted">{{ $tr("2–3 Working Days") }}</td>
-                  <td class="py-3 px-4 font-medium">{{ $tr("2–4 Working Days") }}</td>
-                </tr>
-                <tr>
-                  <td class="py-3 px-4 font-semibold">{{ $tr("Bespoke Custom Fit") }}</td>
-                  <td class="py-3 px-4 text-brand-muted">{{ $tr("3–4 Days Atelier Stitching") }}</td>
-                  <td class="py-3 px-4 text-brand-muted">{{ $tr("2–3 Working Days") }}</td>
-                  <td class="py-3 px-4 font-medium text-brand-gold">{{ $tr("5–7 Working Days") }}</td>
-                </tr>
-                <tr>
-                  <td class="py-3 px-4 font-semibold">{{ $tr("Standalone Stitching") }}</td>
-                  <td class="py-3 px-4 text-brand-muted">{{ $tr("4–5 Days From Fabric Arrival") }}</td>
-                  <td class="py-3 px-4 text-brand-muted">{{ $tr("2–3 Working Days") }}</td>
-                  <td class="py-3 px-4 font-medium text-brand-gold">{{ $tr("6–8 Working Days") }}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="text-[11px] text-brand-muted italic">
-            {{ $tr("* Note: Public holidays, festive peak seasons (Eid), or regional weather disruptions may occasionally add 1–2 business days.") }}
-          </p>
+          <p>{{ $tr("The store confirms address coverage and the delivery estimate before dispatch.") }}</p>
+          <p>{{ $tr("Tailoring timing also depends on receipt of the required sample or fabric and verification of the advance.") }}</p>
         </section>
 
         <!-- 3. Logistics Partners & Tracking -->
@@ -134,7 +100,7 @@ useSeoMeta({
             <span>{{ $tr("Delivery Verification") }}</span>
           </h2>
           <p>
-            {{ $tr("The courier rider will attempt delivery up to two times. As per standard logistics security guidelines in Pakistan, parcels cannot be opened before payment is handed over to the courier representative. However, you can") }} <NuxtLink to="/policies/returns" class="text-brand-gold underline">{{ $tr("submit a request") }}</NuxtLink> {{ $tr("if something is wrong after opening the parcel.") }}
+            {{ $tr("Delivery attempts and parcel-opening rules depend on the courier. You can") }} <NuxtLink to="/policies/returns" class="text-brand-gold underline">{{ $tr("submit a request") }}</NuxtLink> {{ $tr("if something is wrong after opening the parcel.") }}
           </p>
         </section>
       </div>

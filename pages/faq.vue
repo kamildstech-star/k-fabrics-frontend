@@ -50,7 +50,7 @@ const faqs: FaqItem[] = [
     id: 'orders-1',
     category: 'orders',
     question: 'What are the delivery charges and transit timelines?',
-    answer: 'Standard nationwide shipping is flat Rs. 250 across Pakistan. Orders of Rs. 5,000 or above receive Free Delivery. Ready-to-wear orders arrive in 2–4 working days. Custom tailored orders require 3–4 days in the atelier and arrive in 5–7 working days total.',
+    answer: 'Checkout shows your delivery charge. The store confirms coverage and timing before dispatch.',
   },
   {
     id: 'orders-2',

@@ -1,3 +1,4 @@
+import { expiredCodCopy, formatPakistanDeadline, pendingCodDeadlineCopy } from './checkout-localization.ts'
 import { translateStorefront } from './storefront-language.ts'
 import type { StorefrontLanguage } from './storefront-language.ts'
 
@@ -20,6 +21,8 @@ export interface OrderReceipt {
   payment_method: string
   payment_status: string
   order_status: string
+  cod_confirmation_expires_at?: string | null
+  cancellation_reason_code?: string | null
 }
 
 const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -64,6 +67,10 @@ export function receiptMarkup(receipt: OrderReceipt, trackingCode: string | null
   const discount = Number(receipt.discount_amount) > 0 ? `<dt>${copy('Discount')}</dt><dd>−${currency(receipt.discount_amount)}</dd>` : ''
   const advance = Number(receipt.advance_due) > 0
     ? `<dt>${copy('Tailoring advance required at checkout (included in total)')}</dt><dd>${currency(receipt.advance_due)}</dd>` : ''
+  const deadline = receipt.order_status === 'pending' ? formatPakistanDeadline(receipt.cod_confirmation_expires_at) : ''
+  const codStatus = deadline
+    ? escape(translateStorefront(language, pendingCodDeadlineCopy, { deadline }))
+    : receipt.order_status === 'cancelled' && receipt.cancellation_reason_code === 'cod_confirmation_expired' ? copy(expiredCodCopy) : ''
   const privateCode = trackingCode ? `<h2>${copy('Private tracking')}</h2>
     <p>${escape(translateStorefront(language, 'At {url}, enter the order number above and this code. Keep this copy private.', { url: trackingUrl }))}</p>
     <strong class="kf-private-code">${escape(trackingCode)}</strong>` : ''
@@ -81,6 +88,7 @@ export function receiptMarkup(receipt: OrderReceipt, trackingCode: string | null
       <dt>${copy('Payment status')}</dt><dd>${copy(label(receipt.payment_status))}</dd>
       <dt>${copy('Order status')}</dt><dd>${copy(label(receipt.order_status))}</dd>
     </dl>
+    ${codStatus ? `<p>${codStatus}</p>` : ''}
     <p>${copy('This receipt acknowledges your order. It is not proof of payment.')}</p>${privateCode}
   </article>`
 }

@@ -185,7 +185,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </li>
             <li class="flex items-center space-x-2.5 rtl:space-x-reverse">
               <span class="w-1.5 h-1.5 bg-brand-gold-decoration rounded-full" />
-              <span>{{ $tr("Fast 5–7 working days turnaround with doorstep delivery") }}</span>
+              <span>{{ $tr("Timing is confirmed with the store") }}</span>
             </li>
           </ul>
 
@@ -218,7 +218,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
             </svg>
           </div>
-          <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Nationwide COD") }}</h3>
+          <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Cash on delivery") }}</h3>
           <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Cash on delivery available across all cities and towns in Pakistan.") }}</p>
         </div>
 

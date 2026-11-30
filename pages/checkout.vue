@@ -2,6 +2,7 @@
 import { useCartStore } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
 import { apiError, apiStatus } from '~/utils/api-error'
+import { asciiDigits, formatPakistanDeadline, pendingCodDeadlineCopy } from '~/utils/checkout-localization'
 import { checkoutCart, formatPrice, orderForm, requestKey } from '~/utils/checkout'
 import type { CheckoutCustomer, CheckoutQuote, PlacedOrder } from '~/utils/checkout'
 
@@ -10,6 +11,7 @@ const auth = useAuthStore()
 const trackingHandoff = useTrackingHandoff()
 const router = useRouter()
 const route = useRoute()
+const { delivery, deliveryStatus } = useDeliveryCoverage()
 
 useSeoMeta({ title: 'Checkout | K. Fabrics', robots: 'noindex, nofollow' })
 useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
@@ -22,6 +24,15 @@ const customer = reactive<CheckoutCustomer>({
   city: '',
   notes: '',
   payment_method: '',
+})
+
+const verifiedCities = computed(() => delivery.value?.coverage_mode === 'verified_list' ? delivery.value.cities : [])
+const cityKnown = computed(() => !verifiedCities.value.length || verifiedCities.value.some(city => city.id === customer.city))
+watch([verifiedCities, () => customer.city], ([cities, savedCity]) => {
+  if (!savedCity || !cities.length || cities.some(city => city.id === savedCity)) return
+  const normalized = savedCity.trim().replace(/\s+/g, ' ').toLowerCase()
+  const match = cities.find(city => city.label.trim().replace(/\s+/g, ' ').toLowerCase() === normalized)
+  if (match) customer.city = match.id
 })
 
 const ready = ref(false)
@@ -41,16 +52,8 @@ const tailoringBlocked = computed(() => Boolean(quote.value?.has_tailoring && qu
 const pendingOrder = ref<PlacedOrder | null>(null)
 const orderInactive = computed(() => ['cancelled', 'returned'].includes(pendingOrder.value?.order_status ?? ''))
 const paymentSettled = computed(() => ['paid', 'refunded'].includes(pendingOrder.value?.payment_status ?? ''))
-const codConfirmationDeadline = computed(() => {
-  const value = pendingOrder.value?.cod_confirmation_expires_at
-  if (!value || pendingOrder.value?.order_status !== 'pending') return ''
-  const deadline = new Date(value)
-  return Number.isNaN(deadline.getTime()) ? '' : new Intl.DateTimeFormat('en-PK', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-    timeZone: 'Asia/Karachi',
-  }).format(deadline)
-})
+const codConfirmationDeadline = computed(() => pendingOrder.value?.order_status === 'pending'
+  ? formatPakistanDeadline(pendingOrder.value.cod_confirmation_expires_at) : '')
 const submitError = ref('')
 const submitting = ref(false)
 const orderTitle = ref<HTMLElement | null>(null)
@@ -202,7 +205,8 @@ const sendOtp = async () => {
 }
 
 const verifyOtp = async () => {
-  if (!/^\d{4}$/.test(otpCode.value) || otpVerifying.value || otpSending.value) return
+  const code = asciiDigits(otpCode.value)
+  if (!/^\d{4}$/.test(code) || otpVerifying.value || otpSending.value) return
   const cycle = otpCycle
   const phone = customer.customer_phone.trim()
   otpError.value = ''
@@ -212,7 +216,7 @@ const verifyOtp = async () => {
     const response = await auth.apiFetch<{ success: boolean; verification_token?: string }>('/checkout/verify-otp', {
       method: 'POST',
       headers: { Accept: 'application/json' },
-      body: { phone, code: otpCode.value },
+      body: { phone, code },
       retry: false,
     })
     if (cycle !== otpCycle) return
@@ -229,7 +233,7 @@ const verifyOtp = async () => {
 }
 
 const phoneVerified = computed(() => Boolean(otpToken.value && verifiedPhone.value === customer.customer_phone.trim()))
-const submitDisabled = computed(() => submitting.value || quoteLoading.value || !quote.value || !paymentOption.value || (requiresOtp.value && !phoneVerified.value))
+const submitDisabled = computed(() => submitting.value || quoteLoading.value || !quote.value || !paymentOption.value || !cityKnown.value || deliveryStatus.value === 'pending' || (requiresOtp.value && !phoneVerified.value))
 
 const placeOrder = async () => {
   if (submitDisabled.value || !quote.value) return
@@ -393,7 +397,7 @@ onBeforeUnmount(() => {
         </div>
         <p v-else-if="!orderInactive && !paymentSettled && Number(pendingOrder.total_amount) > 0 && pendingOrder.payment_method === 'bank_transfer'">{{ $tr("Verified transfer instructions are unavailable. Contact the store about this order before sending payment.") }}</p>
         <p v-else-if="!orderInactive && !paymentSettled && pendingOrder.payment_method === 'cod' && Number(pendingOrder.advance_due) === 0">{{ $tr("Cash on delivery. The store may contact you to confirm your order before dispatch.") }}</p>
-        <p v-if="codConfirmationDeadline">{{ $tr("If not confirmed by") }} {{ codConfirmationDeadline }} {{ $tr("Pakistan time, your COD order expires and the reserved stock is released.") }}</p>
+        <p v-if="codConfirmationDeadline">{{ $tr(pendingCodDeadlineCopy, { deadline: codConfirmationDeadline }) }}</p>
         <div v-if="pendingOrder.tracking_token" class="space-y-2">
           <label for="order-tracking-code" class="block font-semibold">{{ $tr("Private tracking code") }}</label>
           <p id="save-tracking-note">{{ $tr("Save this code with your order number. Keep it private.") }}</p>
@@ -438,7 +442,19 @@ onBeforeUnmount(() => {
               <div><label for="customer-name">{{ $tr("Full name *") }}</label><input id="customer-name" v-model="customer.customer_name" class="checkout-input" autocomplete="name" maxlength="255" required></div>
               <div><label for="customer-phone">{{ $tr("Mobile phone *") }}</label><input dir="ltr" id="customer-phone" v-model="customer.customer_phone" class="checkout-input" type="tel" autocomplete="tel" maxlength="50" required></div>
               <div><label for="customer-email">{{ $tr("Email (optional)") }}</label><input dir="ltr" id="customer-email" v-model="customer.customer_email" class="checkout-input" type="email" autocomplete="email" maxlength="255"></div>
-              <div><label for="customer-city">{{ $tr("City *") }}</label><input id="customer-city" v-model="customer.city" class="checkout-input" autocomplete="address-level2" maxlength="100" required></div>
+              <div>
+                <label for="customer-city">{{ $tr("City *") }}</label>
+                <select v-if="verifiedCities.length" id="customer-city" v-model="customer.city" class="checkout-input" autocomplete="address-level2" required aria-describedby="delivery-city-note">
+                  <option disabled value="">{{ $tr("Choose a delivery city") }}</option>
+                  <option v-for="city in verifiedCities" :key="city.id" :value="city.id">{{ city.label }}</option>
+                </select>
+                <input v-else id="customer-city" v-model="customer.city" class="checkout-input" autocomplete="address-level2" maxlength="100" aria-describedby="delivery-city-note" :disabled="deliveryStatus === 'pending'" required>
+                <p id="delivery-city-note" class="text-xs text-brand-muted mt-1">
+                  {{ deliveryStatus === 'pending' ? $tr("Checking delivery coverage…")
+                    : verifiedCities.length ? $tr("Choose a supported city. The store confirms the delivery estimate before dispatch.")
+                    : $tr("The store confirms address coverage and the delivery estimate before dispatch.") }}
+                </p>
+              </div>
             </div>
             <div><label for="customer-address">{{ $tr("Street address *") }}</label><textarea id="customer-address" v-model="customer.shipping_address" class="checkout-input" autocomplete="street-address" rows="2" maxlength="500" required /></div>
             <div><label for="customer-notes">{{ $tr("Delivery notes (optional)") }}</label><textarea id="customer-notes" v-model="customer.notes" class="checkout-input" rows="2" maxlength="1000" /></div>
@@ -462,7 +478,7 @@ onBeforeUnmount(() => {
             </button>
             <div v-if="otpSent && !phoneVerified" class="space-y-2">
               <label for="otp-code">{{ $tr("Verification code") }}</label>
-              <input dir="ltr" id="otp-code" ref="otpInput" v-model="otpCode" type="text" inputmode="numeric" pattern="[0-9]{4}" autocomplete="one-time-code" maxlength="4" class="checkout-input" @keydown.enter.prevent="verifyOtp">
+              <input dir="ltr" id="otp-code" ref="otpInput" v-model="otpCode" type="text" inputmode="numeric" pattern="[0-9٠-٩۰-۹]{4}" autocomplete="one-time-code" maxlength="4" class="checkout-input" @keydown.enter.prevent="verifyOtp">
               <button type="button" :disabled="otpSending || otpVerifying || otpCode.length !== 4" class="outline-action" @click="verifyOtp">{{ otpVerifying ? $tr("Verifying…") : $tr("Verify code") }}</button>
             </div>
             <p v-if="otpMessage" role="status">{{ $tr(otpMessage) }}</p>

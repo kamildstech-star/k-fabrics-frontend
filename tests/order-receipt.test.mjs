@@ -47,3 +47,15 @@ test('Urdu receipts use RTL and keep private data and amounts unchanged', () => 
   assert.match(html, /Fixture &lt;Lawn &amp; &quot;Silk&quot;&gt;/)
   assert.doesNotMatch(html, /href=|src=|<script/)
 })
+
+test('receipt shows a Pakistan-time COD deadline or a safe expiry reason, never raw staff notes', () => {
+  const url = 'https://shop.example.test/track-order'
+  const pending = { ...receipt, order_status: 'pending', cod_confirmation_expires_at: '2026-11-25T21:00:00Z' }
+  assert.match(receiptMarkup(pending, null, url), /26[- ]Nov[- ]2026.*2:00.*Pakistan time/i)
+  assert.match(receiptMarkup(pending, null, url, 'ur'), /پاکستانی وقت/)
+  assert.doesNotMatch(receiptMarkup({ ...pending, order_status: 'confirmed' }, null, url), /Pakistan time/)
+  const expired = { ...pending, order_status: 'cancelled', cancellation_reason_code: 'cod_confirmation_expired', cancelled_reason: 'Fixture internal note' }
+  assert.match(receiptMarkup(expired, null, url), /confirmation was not received in time/)
+  assert.doesNotMatch(receiptMarkup(expired, null, url), /internal note|Pakistan time/)
+  assert.doesNotMatch(receiptMarkup({ ...expired, cancellation_reason_code: 'order_cancelled' }, null, url), /not received in time/)
+})

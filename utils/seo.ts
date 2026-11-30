@@ -1,3 +1,5 @@
+import { plainProductDescription } from './product-description.ts'
+
 export const indexableStaticPaths = [
   '/', '/stitching', '/about', '/faq',
   '/policies/returns', '/policies/shipping', '/policies/privacy',
@@ -127,9 +129,7 @@ export function productSeo(input: unknown, siteUrl: unknown) {
   const path = productPath(product.slug)
   if (!path) return
   const url = storefrontUrl(siteUrl, path)
-  const description = typeof product.description === 'string'
-    ? product.description.replace(/\s+/g, ' ').trim()
-    : ''
+  const description = plainProductDescription(product.description)
   const imageInputs = [product.images.find(image => image.is_primary)?.image_url, product.primary_image,
     ...product.images.map(image => image.image_url)]
   const images = [...new Set(imageInputs.flatMap(source => {

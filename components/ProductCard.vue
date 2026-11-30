@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useCartStore } from '~/stores/cart'
 import { useWishlistStore } from '~/stores/wishlist'
+import { catalogPrice, quickAddChoice, standardVariants, variantPrice, variantSizes } from '~/utils/catalog-merchandising'
+import type { ProductVariant } from '~/utils/catalog-merchandising'
 
 const props = defineProps<{
   product: {
@@ -14,14 +16,7 @@ const props = defineProps<{
     is_featured?: boolean
     primary_image?: string
     hover_image?: string
-    variants?: Array<{
-      id: number
-      size: string
-      color?: string | null
-      stock_quantity: number
-      price_override?: number | null
-      is_active: boolean
-    }>
+    variants?: ProductVariant[]
   }
 }>()
 
@@ -38,17 +33,15 @@ const formatPrice = (amount: number) => {
   return 'Rs. ' + Number(amount).toLocaleString('en-PK')
 }
 
-const readyVariants = computed(() => (props.product.variants || []).filter(
-  v => v.is_active && v.stock_quantity > 0 && v.size !== 'Custom',
-))
-const availableSizes = computed(() => [...new Set(readyVariants.value.map(v => v.size))])
-
-const variantCountForSize = (size: string) => readyVariants.value.filter(v => v.size === size).length
+const readyVariants = computed(() => standardVariants(props.product.variants).filter(variant => variant.stock_quantity > 0))
+const availableSizes = computed(() => variantSizes(readyVariants.value))
+const pricing = computed(() => catalogPrice(props.product, props.product.variants))
+const productLocation = computed(() => `/products/${encodeURIComponent(props.product.slug)}`)
+const choiceForSize = (size: string) => quickAddChoice(readyVariants.value, size)
 
 const quickAddSize = (size: string) => {
-  const variants = readyVariants.value.filter(v => v.size === size)
-  if (variants.length > 1) return navigateTo(`/products/${props.product.slug}`)
-  const variant = variants[0]
+  const { variant, needsColor } = choiceForSize(size)
+  if (needsColor) return navigateTo({ path: productLocation.value, query: { size }, hash: '#product-options' })
   if (!variant) return
 
   cart.addProduct({
@@ -58,7 +51,7 @@ const quickAddSize = (size: string) => {
     slug: props.product.slug,
     size: variant.size,
     color: variant.color || undefined,
-    price: variant.price_override ?? props.product.sale_price ?? props.product.base_price,
+    price: variantPrice(props.product, variant),
     image: props.product.primary_image,
     quantity: 1,
   })
@@ -69,7 +62,7 @@ const quickAddSize = (size: string) => {
   <div class="group relative flex flex-col bg-brand-white">
     <div class="relative overflow-hidden aspect-[3/4] bg-brand-cream">
       <NuxtLink
-        :to="`/products/${product.slug}`"
+        :to="productLocation"
         :aria-label="$tr('View {arg0}', { arg0: product.name })"
         class="absolute inset-0 block focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-charcoal"
       >
@@ -103,7 +96,7 @@ const quickAddSize = (size: string) => {
       <!-- Badges -->
       <div class="absolute top-3 start-3 z-20 flex flex-col space-y-1">
         <span
-          v-if="product.sale_price"
+          v-if="pricing.compareAt !== undefined"
           class="bg-brand-charcoal text-white text-[9px] uppercase tracking-luxury font-semibold px-2 py-0.5"
         >
           {{ $tr("Sale") }}
@@ -151,7 +144,7 @@ const quickAddSize = (size: string) => {
             :key="size"
             type="button"
             class="min-h-[28px] text-[10px] font-medium border border-brand-border hover:border-brand-charcoal hover:bg-brand-charcoal hover:text-white px-2 py-1 transition-colors min-w-[28px]"
-            :aria-label="variantCountForSize(size) > 1 ? $tr('Choose options for size {arg0}', { arg0: size }) : $tr('Add size {arg0} to bag', { arg0: size })"
+            :aria-label="choiceForSize(size).needsColor ? $tr('Choose options for size {arg0}', { arg0: size }) : $tr('Add size {arg0} to bag', { arg0: size })"
             @click="quickAddSize(size)"
           >
             {{ size }}
@@ -169,24 +162,20 @@ const quickAddSize = (size: string) => {
 
       <!-- Title -->
       <NuxtLink
-        :to="`/products/${product.slug}`"
+        :to="productLocation"
         class="font-serif text-sm font-medium text-brand-charcoal hover:text-brand-gold transition-colors line-clamp-1 mb-1"
       >
         {{ product.name }}
       </NuxtLink>
 
-      <!-- Price -->
-      <div class="flex items-baseline space-x-2 rtl:space-x-reverse text-xs">
-        <span v-if="product.sale_price" class="font-medium text-brand-charcoal text-sm">
-          {{ formatPrice(product.sale_price) }}
+      <!-- Represent the actual purchasable option prices, not a universal base offer. -->
+      <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
+        <span class="font-medium text-brand-charcoal text-sm">
+          {{ pricing.low !== pricing.high ? $tr("From {arg0}", { arg0: formatPrice(pricing.low) }) : formatPrice(pricing.low) }}
         </span>
-        <span
-          :class="[
-            product.sale_price ? 'line-through text-brand-muted text-xs' : 'font-medium text-brand-charcoal text-sm'
-          ]"
-        >
-          {{ formatPrice(product.base_price) }}
-        </span>
+        <del v-if="pricing.compareAt !== undefined" class="text-brand-muted text-xs">
+          <span class="sr-only">{{ $tr("Original price") }} </span>{{ formatPrice(pricing.compareAt) }}
+        </del>
       </div>
     </div>
   </div>

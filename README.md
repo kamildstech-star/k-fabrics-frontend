@@ -26,6 +26,7 @@ npm audit --omit=dev
 ## Deployment
 
 - Deploy the matching API and storefront together. Set `NUXT_PUBLIC_API_BASE` to the API URL ending in `/api/v1` and `NUXT_PUBLIC_SITE_URL` to the canonical storefront URL. Configure HTTPS, the exact CORS origin and Sanctum session domains on the API.
+- Delivery cities come from the matching API's `CHECKOUT_DELIVERY_CITIES` configuration. Configure it only from courier-confirmed coverage; otherwise the storefront says coverage and timing are confirmed by staff. Check the verified list, localized validation, and quoted shipping at staging sign-off.
 - Set `NUXT_PUBLIC_SUPPORT_EMAIL` and/or `NUXT_PUBLIC_SUPPORT_WHATSAPP` to business-verified public support details before launch. Unconfigured channels are hidden.
 - Payment availability comes from the API. Do not place merchant account details or provider secrets in storefront source or public runtime configuration.
 - Staging sign-off: verify browsing and sorting, stock changes at checkout, custom fitting totals, multiple tailoring bookings, retry without double ordering, sign-in/logout, and status-only guest tracking. Confirm tracking secrets never enter URL parameters or analytics. Test on a narrow viewport with keyboard navigation and confirm image optimization on the production runtime.
