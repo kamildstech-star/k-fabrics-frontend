@@ -946,5 +946,16 @@
   "Choose a color": "رنگ منتخب کریں",
   "Choose a color for size {arg0}.": "سائز {arg0} کے لیے رنگ منتخب کریں۔",
   "Unavailable in this color": "اس رنگ میں دستیاب نہیں",
-  "This size is not available in this color. Choose another size or color.": "یہ سائز اس رنگ میں دستیاب نہیں۔ دوسرا سائز یا رنگ منتخب کریں۔"
+  "This size is not available in this color. Choose another size or color.": "یہ سائز اس رنگ میں دستیاب نہیں۔ دوسرا سائز یا رنگ منتخب کریں۔",
+  "Check your previous checkout": "اپنا پچھلا چیک آؤٹ چیک کریں",
+  "We’ll check whether your previous order was received before letting you place another.": "نیا آرڈر دینے سے پہلے ہم چیک کریں گے کہ پچھلا آرڈر موصول ہوا تھا یا نہیں۔",
+  "Checking your previous checkout…": "آپ کا پچھلا چیک آؤٹ چیک ہو رہا ہے…",
+  "Check again": "دوبارہ چیک کریں",
+  "Close attempt and return to checkout": "پچھلی کوشش بند کریں اور چیک آؤٹ پر واپس جائیں",
+  "Contact the store": "اسٹور سے رابطہ کریں",
+  "No order has been recorded for this attempt yet. Check again or safely close the attempt before starting over.": "اس کوشش کے لیے ابھی کوئی آرڈر درج نہیں ہوا۔ دوبارہ چیک کریں یا نئی کوشش سے پہلے اسے محفوظ طریقے سے بند کریں۔",
+  "We could not verify this checkout session. Ask the store to check for your order before placing another.": "ہم اس چیک آؤٹ سیشن کی تصدیق نہیں کر سکے۔ نیا آرڈر دینے سے پہلے اسٹور سے پچھلا آرڈر چیک کروائیں۔",
+  "Could not check your previous order. Try again before placing another.": "پچھلا آرڈر چیک نہیں ہو سکا۔ نیا آرڈر دینے سے پہلے دوبارہ کوشش کریں۔",
+  "Checkout attempt is not available.": "یہ چیک آؤٹ کوشش دستیاب نہیں ہے۔",
+  "Enable browser session storage to place the order safely.": "محفوظ طریقے سے آرڈر دینے کے لیے براؤزر میں سیشن اسٹوریج فعال کریں۔"
 }

@@ -3,7 +3,9 @@ import { useCartStore } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
 import { apiError, apiStatus } from '~/utils/api-error'
 import { asciiDigits, formatPakistanDeadline, pendingCodDeadlineCopy } from '~/utils/checkout-localization'
-import { checkoutCart, formatPrice, orderForm, requestKey } from '~/utils/checkout'
+import { checkoutAttemptStorageKey, checkoutMarker, isOriginalCheckoutBag, readCheckoutMarker } from '~/utils/pending-checkout'
+import type { PendingCheckout } from '~/utils/pending-checkout'
+import { checkoutCart, formatPrice, orderForm } from '~/utils/checkout'
 import type { CheckoutCustomer, CheckoutQuote, PlacedOrder } from '~/utils/checkout'
 
 const cart = useCartStore()
@@ -12,6 +14,7 @@ const trackingHandoff = useTrackingHandoff()
 const router = useRouter()
 const route = useRoute()
 const { delivery, deliveryStatus } = useDeliveryCoverage()
+const { emailHref, whatsapp } = useStoreContact()
 
 useSeoMeta({ title: 'Checkout | K. Fabrics', robots: 'noindex, nofollow' })
 useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
@@ -59,6 +62,68 @@ const submitting = ref(false)
 const orderTitle = ref<HTMLElement | null>(null)
 const retryWithSameDetails = ref(false)
 let submission: { key: string; fingerprint: string } | undefined
+const recoveryMarker = ref<PendingCheckout | null>(null)
+const recoveryOnly = ref(false)
+const recoveryBusy = ref(false)
+const recoveryMessage = ref('')
+const canDiscardAttempt = ref(false)
+const checkoutStatusTitle = ref<HTMLElement | null>(null)
+
+function saveRecoveryMarker(marker: PendingCheckout) {
+  sessionStorage.setItem(checkoutAttemptStorageKey, JSON.stringify(marker))
+  recoveryMarker.value = marker
+}
+function clearRecoveryMarker() {
+  try { sessionStorage.removeItem(checkoutAttemptStorageKey) } catch { /* Storage unavailable. */ }
+  recoveryMarker.value = null
+  recoveryOnly.value = false
+  recoveryMessage.value = ''
+  canDiscardAttempt.value = false
+}
+async function acceptOrder(received: PlacedOrder, marker?: PendingCheckout) {
+  if (!received?.order_number) throw new Error('No order receipt returned')
+  // Keep the receipt in page memory only; the persisted marker contains no buyer details.
+  pendingOrder.value = received
+  Object.assign(customer, { customer_name: '', customer_phone: '', customer_email: '', shipping_address: '', city: '', notes: '' })
+  if (!marker || isOriginalCheckoutBag(marker, cart.items)) cart.clearCart()
+  clearRecoveryMarker()
+  submission = undefined
+  retryWithSameDetails.value = false
+  await nextTick()
+  orderTitle.value?.focus()
+}
+
+async function checkPreviousAttempt(discard = false) {
+  const marker = recoveryMarker.value
+  if (!marker || recoveryBusy.value || submitting.value) return
+  recoveryBusy.value = true
+  recoveryMessage.value = ''
+  try {
+    const { data } = await auth.apiFetch<{ data: PlacedOrder | null }>(`/checkout/attempt/${discard ? 'discard' : 'status'}`, {
+      method: 'POST', headers: { 'Idempotency-Key': marker.key }, retry: false,
+    })
+    if (data) {
+      await acceptOrder(data, marker)
+    } else if (discard) {
+      clearRecoveryMarker()
+      retryWithSameDetails.value = false
+      submission = undefined
+      submitError.value = ''
+      void updateQuote()
+    } else {
+      canDiscardAttempt.value = true
+      recoveryMessage.value = 'No order has been recorded for this attempt yet. Check again or safely close the attempt before starting over.'
+    }
+  } catch (error) {
+    const status = apiStatus(error)
+    canDiscardAttempt.value = false
+    recoveryMessage.value = status === 404 || status === 409
+      ? 'We could not verify this checkout session. Ask the store to check for your order before placing another.'
+      : 'Could not check your previous order. Try again before placing another.'
+  } finally {
+    recoveryBusy.value = false
+  }
+}
 
 const itemCount = computed(() => cart.items.reduce((count, item) => count + item.quantity, 0))
 const quotedLines = computed(() => {
@@ -132,7 +197,7 @@ const removeCoupon = () => {
 }
 
 watch(() => cart.items, () => {
-  if (!ready.value || pendingOrder.value) return
+  if (!ready.value || pendingOrder.value || recoveryOnly.value) return
   quote.value = null
   quoteError.value = ''
   quoteRun++
@@ -233,7 +298,7 @@ const verifyOtp = async () => {
 }
 
 const phoneVerified = computed(() => Boolean(otpToken.value && verifiedPhone.value === customer.customer_phone.trim()))
-const submitDisabled = computed(() => submitting.value || quoteLoading.value || !quote.value || !paymentOption.value || !cityKnown.value || deliveryStatus.value === 'pending' || (requiresOtp.value && !phoneVerified.value))
+const submitDisabled = computed(() => recoveryOnly.value || recoveryBusy.value || submitting.value || quoteLoading.value || !quote.value || !paymentOption.value || !cityKnown.value || deliveryStatus.value === 'pending' || (requiresOtp.value && !phoneVerified.value))
 
 const placeOrder = async () => {
   if (submitDisabled.value || !quote.value) return
@@ -253,42 +318,42 @@ const placeOrder = async () => {
     submitting.value = false
     return
   }
-  if (!submission || submission.fingerprint !== fingerprint) submission = { fingerprint, key: requestKey() }
-  const headers = { Accept: 'application/json', 'Idempotency-Key': submission.key }
+  const uncertainBefore = retryWithSameDetails.value
+  const bagAtSubmit = checkoutMarker('', cart.items)
+  let sentOrder = false
   try {
-    const response = await auth.apiFetch<{ data: PlacedOrder }>('/orders', { method: 'POST', body: form, headers, retry: false })
-    if (!response.data?.order_number) throw new Error('No order receipt returned')
-    const received = response.data
-    pendingOrder.value = {
-      order_number: received.order_number,
-      payment_method: received.payment_method,
-      payment_status: received.payment_status,
-      order_status: received.order_status,
-      cod_confirmation_expires_at: received.cod_confirmation_expires_at,
-      total_amount: received.total_amount,
-      advance_due: received.advance_due,
-      balance_due: received.balance_due,
-      payment_instructions: received.payment_instructions,
-      next_payment_amount: received.next_payment_amount,
-      next_payment_type: received.next_payment_type,
-      tracking_token: received.tracking_token,
-      receipt: received.receipt,
+    if (!recoveryMarker.value) {
+      const prepared = await auth.apiFetch<{ data: null; attempt_key: string }>('/checkout/attempt', {
+        method: 'POST', retry: false,
+      })
+      const marker = { ...bagAtSubmit, key: prepared.attempt_key }
+      if (!readCheckoutMarker(JSON.stringify(marker))) throw new Error('Could not verify the checkout attempt')
+      try {
+        saveRecoveryMarker(marker)
+      } catch {
+        submitError.value = 'Enable browser session storage to place the order safely.'
+        return
+      }
+      submission = { key: marker.key, fingerprint }
     }
-    Object.assign(customer, { customer_name: '', customer_phone: '', customer_email: '', shipping_address: '', city: '', notes: '' })
-    cart.clearCart()
-    submission = undefined
-    retryWithSameDetails.value = false
-    await nextTick()
-    orderTitle.value?.focus()
+    const marker = recoveryMarker.value
+    if (!marker || !submission || submission.key !== marker.key) return
+    sentOrder = true
+    const response = await auth.apiFetch<{ data: PlacedOrder }>('/orders', {
+      method: 'POST', body: form, headers: { 'Idempotency-Key': marker.key, 'X-Checkout-Attempt': '1' }, retry: false,
+    })
+    await acceptOrder(response.data, marker)
   } catch (error) {
     const status = apiStatus(error)
-    if (!status || status >= 500 || status === 409) {
+    const data = (error as { data?: { errors?: Record<string, string[]> } })?.data
+    if (uncertainBefore || (sentOrder && (!status || status >= 500 || status === 404 || status === 409 || data?.errors?.idempotency_key))) {
       retryWithSameDetails.value = true
       submitError.value = 'We could not confirm whether your order was placed. Retry with the same details to get the result without submitting a duplicate.'
     } else {
-      retryWithSameDetails.value = false
+      // A definitive validation response to the first send cannot represent a committed order.
+      clearRecoveryMarker()
+      submission = undefined
       submitError.value = apiError(error, 'Could not place the order. Check your details and try again.')
-      const data = (error as { data?: { errors?: Record<string, string[]> } })?.data
       if (data?.errors?.verification_token) resetOtp()
       if (status === 422) void updateQuote()
     }
@@ -332,8 +397,18 @@ const openTracking = () => {
 
 onMounted(async () => {
   cart.initCart()
+  try {
+    recoveryMarker.value = readCheckoutMarker(sessionStorage.getItem(checkoutAttemptStorageKey))
+  } catch { /* Storage unavailable. */ }
+  if (recoveryMarker.value) recoveryOnly.value = true
   ready.value = true
-  void updateQuote()
+  if (recoveryOnly.value) {
+    await nextTick()
+    checkoutStatusTitle.value?.focus()
+    void checkPreviousAttempt()
+  } else {
+    void updateQuote()
+  }
   if (route.query.recover) {
     const { recover, ...rest } = route.query
     void router.replace({ query: rest })
@@ -410,6 +485,19 @@ onBeforeUnmount(() => {
         <NuxtLink v-else to="/track-order" class="block w-fit primary-action">{{ $tr("Track order status") }}</NuxtLink>
       </section>
 
+      <section v-else-if="recoveryOnly" class="max-w-2xl mx-auto border border-brand-border bg-brand-cream/40 p-6 space-y-4" aria-labelledby="checkout-attempt-title">
+        <h1 id="checkout-attempt-title" ref="checkoutStatusTitle" tabindex="-1" class="font-serif text-2xl font-bold">{{ $tr("Check your previous checkout") }}</h1>
+        <p>{{ $tr("We’ll check whether your previous order was received before letting you place another.") }}</p>
+        <p v-if="recoveryBusy" role="status">{{ $tr("Checking your previous checkout…") }}</p>
+        <p v-if="recoveryMessage" role="status">{{ $tr(recoveryMessage) }}</p>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" class="primary-action" :disabled="recoveryBusy" @click="checkPreviousAttempt()">{{ $tr("Check again") }}</button>
+          <button v-if="canDiscardAttempt" type="button" class="outline-action" :disabled="recoveryBusy" @click="checkPreviousAttempt(true)">{{ $tr("Close attempt and return to checkout") }}</button>
+          <a v-if="emailHref" :href="emailHref" class="outline-action">{{ $tr("Contact the store") }}</a>
+          <a v-else-if="whatsapp()" :href="whatsapp() ?? undefined" class="outline-action">{{ $tr("Contact the store") }}</a>
+          <NuxtLink v-else to="/track-order" class="outline-action">{{ $tr("Track order") }}</NuxtLink>
+        </div>
+      </section>
       <p v-else-if="!ready" role="status">{{ $tr("Loading your bag…") }}</p>
       <section v-else-if="!cart.items.length" class="max-w-md mx-auto text-center py-16 space-y-5">
         <h1 class="font-serif text-3xl">{{ $tr("Your bag is empty") }}</h1>
@@ -526,6 +614,11 @@ onBeforeUnmount(() => {
             <div v-if="quote.requires_deposit" class="flex flex-wrap justify-between gap-x-4 gap-y-1"><dt>{{ $tr("Advance after placing") }}</dt><dd class="font-semibold">{{ formatPrice(quote.advance_due) }}</dd></div>
             <div v-if="quote.requires_deposit" class="flex flex-wrap justify-between gap-x-4 gap-y-1"><dt>{{ $tr("Balance before dispatch") }}</dt><dd class="font-semibold">{{ formatPrice(quote.balance_due) }}</dd></div>
           </dl>
+          <div v-if="retryWithSameDetails && recoveryMarker" class="space-y-2">
+            <button type="button" class="outline-action" :disabled="submitting || recoveryBusy" @click="checkPreviousAttempt()">{{ $tr("Check your previous checkout") }}</button>
+            <button v-if="canDiscardAttempt" type="button" class="outline-action" :disabled="submitting || recoveryBusy" @click="checkPreviousAttempt(true)">{{ $tr("Close attempt and return to checkout") }}</button>
+            <p v-if="recoveryMessage" role="status">{{ $tr(recoveryMessage) }}</p>
+          </div>
           <p v-if="submitError" role="alert" class="text-red-800 text-sm">{{ $tr(submitError) }}</p>
           <button type="submit" :disabled="submitDisabled" class="w-full primary-action">
             {{ submitting ? $tr("Submitting order…") : retryWithSameDetails ? $tr("Retry order safely") : $tr("Place order") }}

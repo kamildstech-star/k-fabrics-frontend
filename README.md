@@ -54,3 +54,16 @@ and keep named placeholders intact. Catalog names, descriptions, user-entered
 text, staff-entered bank instructions and unknown API messages use the text
 provided by their source. Language switching doesn't change search matching,
 checkout values, order IDs, sizes, measurements, or currency.
+
+### Recovering a checkout after a lost response
+
+Deploy the matching Laravel API before this storefront. The browser opens a
+checkout attempt in the Laravel session before sending the order. If the order
+response is lost, the same tab can reload Checkout to check the attempt and
+show the committed confirmation/receipt without sending the order again.
+If none was recorded, the shopper can explicitly close the attempt before
+starting another. The tab's session storage keeps an opaque attempt key and
+cart line identifiers/quantities only, not contact details, measurements,
+reference images, or the tracking code. Recovery is not available in a
+different browser session; use the store's verified support channel when it
+cannot be confirmed.
