@@ -1,5 +1,6 @@
 import type { CartItem, CustomFittingMeasurements } from '../stores/cart'
 import type { OrderReceipt } from './order-receipt'
+import type { CourierReturnState } from './shipment-status'
 
 type Money = number | string
 
@@ -41,11 +42,14 @@ export interface PlacedOrder {
 }
 
 export interface OrderTracking {
+  payment_method?: string
   order_number: string
   order_status: string
   payment_status: string
   cod_confirmation_expires_at?: string | null
   cancellation_reason_code?: string | null
+  rto_state?: CourierReturnState | null
+  cod_settlement_pending?: boolean
   courier_name?: string | null
   tracking_number?: string | null
   created_at: string

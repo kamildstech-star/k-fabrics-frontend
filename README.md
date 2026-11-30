@@ -67,3 +67,7 @@ cart line identifiers/quantities only, not contact details, measurements,
 reference images, or the tracking code. Recovery is not available in a
 different browser session; use the store's verified support channel when it
 cannot be confirmed.
+
+### Return and courier status changes
+
+Deploy the matching backend first before enabling the updated returns form: the new form asks the verified order endpoint for its item choices and submits quantities for the affected lines. Courier-return status is distinct from a delivered customer's return case and from COD cash settlement. Synthetic mobile checks do not replace a rehearsal on the shop's actual hosting and catalog.

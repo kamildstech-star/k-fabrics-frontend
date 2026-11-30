@@ -4,6 +4,7 @@ import { expiredCodCopy, formatPakistanDeadline, pendingCodDeadlineCopy } from '
 import { formatPrice } from '~/utils/checkout'
 import type { OrderTracking } from '~/utils/checkout'
 import type { OrderReceipt } from '~/utils/order-receipt'
+import { codReconciling, courierReturnLabel, noCodDue } from '~/utils/shipment-status'
 import { useAuthStore } from '~/stores/auth'
 
 const handoff = useTrackingHandoff()
@@ -33,6 +34,7 @@ const stages = [
 
 const { $tr: tr } = useNuxtApp()
 const statusLabel = (status: string) => tr(status === 'awaiting_fabric' ? 'awaiting fabric or deposit' : status.replaceAll('_', ' '))
+const returnedParcelLabel = computed(() => courierReturnLabel(result.value?.rto_state))
 const orderStage = computed(() => stages.findIndex(stage => stage.key === result.value?.order_status))
 const codDeadline = computed(() => result.value?.order_status === 'pending'
   ? formatPakistanDeadline(result.value.cod_confirmation_expires_at) : '')
@@ -126,8 +128,8 @@ onMounted(() => {
       <section v-if="result" aria-labelledby="tracking-result" class="border border-brand-border p-5 sm:p-8 space-y-5">
         <h2 id="tracking-result" ref="resultTitle" tabindex="-1" class="font-serif text-2xl">{{ $tr("Order") }} <bdi dir="ltr">{{ result.order_number }}</bdi></h2>
         <dl class="grid gap-2 grid-cols-2">
-          <dt>{{ $tr("Order status") }}</dt><dd class="capitalize font-semibold">{{ statusLabel(result.order_status) }}</dd>
-          <dt>{{ $tr("Payment status") }}</dt><dd class="capitalize">{{ statusLabel(result.payment_status) }}</dd>
+          <dt>{{ $tr("Order status") }}</dt><dd class="capitalize font-semibold">{{ returnedParcelLabel ? $tr(returnedParcelLabel) : statusLabel(result.order_status) }}</dd>
+          <dt>{{ $tr("Payment status") }}</dt><dd class="capitalize">{{ result.rto_state && result.payment_status === 'pending' && !result.bank_balance && result.payment_method === 'cod' ? $tr(noCodDue) : result.cod_settlement_pending ? $tr(codReconciling) : statusLabel(result.payment_status) }}</dd>
           <template v-if="formattedDate"><dt>{{ $tr("Placed") }}</dt><dd>{{ formattedDate }}</dd></template>
           <template v-if="result.courier_name"><dt>{{ $tr("Courier") }}</dt><dd>{{ result.courier_name }}</dd></template>
           <template v-if="result.tracking_number"><dt>{{ $tr("Tracking number") }}</dt><dd class="break-all"><bdi dir="ltr">{{ result.tracking_number }}</bdi></dd></template>
@@ -152,13 +154,13 @@ onMounted(() => {
           </template>
           <p v-else>{{ $tr("No bank-transfer balance due.") }}</p>
         </div>
-        <ol v-if="orderStage >= 0" class="space-y-1 border-t border-brand-border pt-4" :aria-label="$tr('Order progress')">
+        <ol v-if="orderStage >= 0 && !result.rto_state" class="space-y-1 border-t border-brand-border pt-4" :aria-label="$tr('Order progress')">
           <li v-for="(stage, index) in stages" :key="stage.key" :aria-current="index === orderStage ? 'step' : undefined" :class="{ 'font-bold': index === orderStage }">
             <span aria-hidden="true">{{ index < orderStage ? '✓' : index === orderStage ? '●' : '○' }}</span>
             {{ $tr(stage.label) }}<span v-if="index === orderStage" class="sr-only"> {{ $tr("(current)") }}</span>
           </li>
         </ol>
-        <div v-if="result.stitching_requests.length" class="border-t border-brand-border pt-4">
+        <div v-if="result.stitching_requests.length && !result.rto_state" class="border-t border-brand-border pt-4">
           <h3 class="font-semibold">{{ $tr("Tailoring progress") }}</h3>
           <ul class="list-disc ps-5">
             <li v-for="(booking, index) in result.stitching_requests" :key="index">

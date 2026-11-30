@@ -3,11 +3,14 @@ import { apiError } from '~/utils/api-error'
 import { useAuthStore } from '~/stores/auth'
 
 type ReturnType = 'exchange' | 'return' | 'problem'
-type ReturnStatus = 'submitted' | 'under_review' | 'approved' | 'declined' | 'closed'
+type ReturnStatus = 'submitted' | 'under_review' | 'approved' | 'received' | 'inspected' | 'declined' | 'closed'
+type ReturnResolution = 'exchange' | 'refund' | 'no_action'
+interface ReturnLine { id: number; name: string; size: string | null; color: string | null; quantity: number }
 interface ReturnCase {
   reference: string
   type: ReturnType
   status: ReturnStatus
+  resolution?: ReturnResolution
   submitted_at: string
   updated_at: string
 }
@@ -27,6 +30,8 @@ const statuses: Record<ReturnStatus, string> = {
   submitted: 'Submitted',
   under_review: 'Under review',
   approved: 'Approved for handling',
+  received: 'Return receipt reviewed',
+  inspected: 'Inspection complete',
   declined: 'Declined',
   closed: 'Closed',
 }
@@ -34,8 +39,16 @@ const statusDescriptions: Record<ReturnStatus, string> = {
   submitted: 'The store has your request. Saving it does not arrange a return shipment, replacement or refund.',
   under_review: 'Staff are checking your request. Keep the item and wait for instructions before sending anything.',
   approved: 'Staff approved handling your request. This does not mean a pickup, shipment or refund has been completed. Confirm the instructions with the store before sending anything.',
+  received: 'Staff recorded the items received or confirmed that a physical return is not needed.',
+  inspected: 'The return review is complete. Any refund or replacement is handled separately.',
   declined: 'The store declined this request. Use verified support details if you need more information.',
   closed: 'Staff closed the case. Confirm any outstanding questions with the store.',
+}
+
+const resolutions: Record<ReturnResolution, string> = {
+  exchange: 'Replacement dispatch recorded',
+  refund: 'Refund recorded',
+  no_action: 'Resolved without a refund or exchange',
 }
 
 const mode = ref<'request' | 'status'>('request')
@@ -47,13 +60,22 @@ const description = ref('')
 const busy = ref(false)
 const result = ref<ReturnCase | null>(null)
 const noRequest = ref(false)
+const orderLines = ref<ReturnLine[] | null>(null)
+const quantities = ref<Record<number, string | number | undefined>>({})
+const itemsHeading = ref<HTMLElement | null>(null)
 const resultHeading = ref<HTMLElement | null>(null)
 const errorMessage = ref('')
 
 onMounted(() => { void auth.initAuth() })
+watch([orderNumber, trackingCode], () => {
+  orderLines.value = null
+  quantities.value = {}
+})
 
 function selectMode(next: 'request' | 'status') {
   mode.value = next
+  orderLines.value = null
+  quantities.value = {}
   result.value = null
   noRequest.value = false
   errorMessage.value = ''
@@ -73,23 +95,57 @@ async function submit() {
     return
   }
   const isRequest = mode.value === 'request'
-  if (isRequest && (!type.value || !reason.value || !description.value.trim())) {
-    errorMessage.value = 'Choose the request type and explain what happened.'
-    return
+  const findingItems = isRequest && orderLines.value === null
+  let payload: Record<string, unknown> = proof
+  if (isRequest && !findingItems) {
+    if (!type.value || !reason.value || !description.value.trim()) {
+      errorMessage.value = 'Choose the request type and explain what happened.'
+      return
+    }
+    const selected = (orderLines.value ?? []).map(line => ({
+      order_item_id: line.id, quantity: Number(quantities.value[line.id] ?? 0), limit: line.quantity,
+    }))
+    if (selected.some(line => !Number.isInteger(line.quantity) || line.quantity < 0 || line.quantity > line.limit)
+      || (selected.length > 0 && !selected.some(line => line.quantity > 0))) {
+      errorMessage.value = 'Choose at least one item and enter its quantity.'
+      return
+    }
+    payload = {
+      ...proof, type: type.value, reason: reason.value, description: description.value.trim(),
+      lines: selected.filter(line => line.quantity > 0).map(({ order_item_id, quantity }) => ({ order_item_id, quantity })),
+    }
   }
   busy.value = true
   try {
-    const payload = isRequest ? { ...proof, type: type.value, reason: reason.value, description: description.value.trim() } : proof
+    if (findingItems) {
+      const { data } = await auth.apiFetch<{ data: { case: ReturnCase | null; lines: ReturnLine[] } }>('/orders/returns/options', {
+        method: 'POST', body: proof, retry: false,
+      })
+      if (data.case) {
+        result.value = data.case
+        trackingCode.value = ''
+      } else {
+        orderLines.value = data.lines
+      }
+      await nextTick()
+      const heading = data.case ? resultHeading.value : itemsHeading.value
+      heading?.focus()
+      return
+    }
     const response = await auth.apiFetch<{ data: ReturnCase | null }>(`/orders/returns/${mode.value}`, {
       method: 'POST', body: payload, retry: false,
     })
     response.data ? result.value = response.data : noRequest.value = true
     trackingCode.value = ''
-    if (isRequest) description.value = ''
+    if (isRequest) {
+      description.value = ''
+      orderLines.value = null
+      quantities.value = {}
+    }
     await nextTick()
     resultHeading.value?.focus()
   } catch (error) {
-    errorMessage.value = apiError(error, 'We could not check this order. Check your details and try again.')
+    errorMessage.value = apiError(error, 'We could not check this order. Check your details and try again.', 'lines')
   } finally {
     busy.value = false
   }
@@ -149,7 +205,22 @@ async function submit() {
             </div>
             <p id="return-tracking-help" class="text-sm">{{ $tr("Required for guest orders. For an order placed from this account, you can leave it blank.") }}</p>
 
-            <template v-if="mode === 'request'">
+            <template v-if="mode === 'request' && orderLines !== null">
+              <div class="space-y-3">
+                <h3 ref="itemsHeading" tabindex="-1" class="font-semibold">{{ $tr("Items in this order") }}</h3>
+                <p v-if="orderLines.length" class="text-sm">{{ $tr("Enter the affected quantity for each item. Leave unaffected items at zero.") }}</p>
+                <p v-else class="text-sm">{{ $tr("No garment lines are available. Describe the service or item below.") }}</p>
+                <div v-for="line in orderLines" :key="line.id" class="grid grid-cols-[minmax(0,1fr)_6rem] items-center gap-3 border-b border-brand-border pb-2">
+                  <label :for="`return-qty-${line.id}`" class="min-w-0 break-words">
+                    <span class="block font-semibold">{{ line.name }}</span>
+                    <span v-if="line.size || line.color" class="block text-sm">{{ [line.size, line.color].filter(Boolean).join(' / ') }}</span>
+                    <span class="block text-sm">{{ $tr("Affected quantity (max {arg0})", { arg0: line.quantity }) }}</span>
+                  </label>
+                  <input :id="`return-qty-${line.id}`" :value="quantities[line.id] ?? 0"
+                    dir="ltr" type="number" inputmode="numeric" min="0" :max="line.quantity" step="1" class="return-field"
+                    @input="quantities[line.id] = ($event.target as HTMLInputElement).value">
+                </div>
+              </div>
               <div class="grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-3">
                 <div class="min-w-0">
                   <label for="return-type" class="return-label">{{ $tr("Request type") }}</label>
@@ -179,7 +250,7 @@ async function submit() {
 
             <p v-if="errorMessage" role="alert" class="text-red-800">{{ $tr(errorMessage) }}</p>
             <button type="submit" :disabled="busy" class="return-primary">
-              {{ busy ? $tr("Checking order…") : mode === 'request' ? $tr("Save request") : $tr("Look up request") }}
+              {{ busy ? $tr("Checking order…") : mode === 'request' ? (orderLines === null ? $tr("Find order items") : $tr("Save request")) : $tr("Look up request") }}
             </button>
           </fieldset>
         </form>
@@ -188,6 +259,7 @@ async function submit() {
           <h3 ref="resultHeading" tabindex="-1" class="font-semibold">{{ $tr("Request") }} {{ result.reference }}</h3>
           <p>{{ $tr(typeLabels[result.type]) }} · <strong>{{ $tr(statuses[result.status]) }}</strong></p>
           <p>{{ $tr(statusDescriptions[result.status]) }}</p>
+          <p v-if="result.resolution" class="font-semibold">{{ $tr(resolutions[result.resolution]) }}</p>
         </div>
         <h3 v-if="noRequest" ref="resultHeading" tabindex="-1" class="font-semibold">{{ $tr("There is no return or exchange request for this order yet.") }}</h3>
       </section>

@@ -2,6 +2,8 @@
 import { useCartStore } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
 import { apiError, apiStatus } from '~/utils/api-error'
+import { checkoutRecipient, matchesCheckoutRecipient, resolveCheckoutCity } from '~/utils/checkout-address'
+import type { SavedCheckoutAddress } from '~/utils/checkout-address'
 import { asciiDigits, formatPakistanDeadline, pendingCodDeadlineCopy } from '~/utils/checkout-localization'
 import { checkoutAttemptStorageKey, checkoutMarker, isOriginalCheckoutBag, readCheckoutMarker } from '~/utils/pending-checkout'
 import type { PendingCheckout } from '~/utils/pending-checkout'
@@ -32,10 +34,74 @@ const customer = reactive<CheckoutCustomer>({
 const verifiedCities = computed(() => delivery.value?.coverage_mode === 'verified_list' ? delivery.value.cities : [])
 const cityKnown = computed(() => !verifiedCities.value.length || verifiedCities.value.some(city => city.id === customer.city))
 watch([verifiedCities, () => customer.city], ([cities, savedCity]) => {
-  if (!savedCity || !cities.length || cities.some(city => city.id === savedCity)) return
-  const normalized = savedCity.trim().replace(/\s+/g, ' ').toLowerCase()
-  const match = cities.find(city => city.label.trim().replace(/\s+/g, ' ').toLowerCase() === normalized)
-  if (match) customer.city = match.id
+  if (!savedCity) return
+  const match = resolveCheckoutCity(savedCity, cities)
+  if (match !== null && match !== savedCity) customer.city = match
+})
+
+const savedAddresses = ref<SavedCheckoutAddress[]>([])
+const savedAddressesLoading = ref(false)
+const savedAddressesError = ref(false)
+const savedAddressCityError = ref(false)
+const selectedAddressId = ref('')
+let addressRequest: AbortController | undefined
+const chosenAddress = computed(() => {
+  const selected = savedAddresses.value.find(item => String(item.id) === selectedAddressId.value)
+  const recipient = selected ? checkoutRecipient(selected, verifiedCities.value) : null
+  return recipient && matchesCheckoutRecipient(customer, recipient) ? selectedAddressId.value : ''
+})
+
+function selectCheckoutAddress(event: Event) {
+  const select = event.currentTarget as HTMLSelectElement
+  const address = savedAddresses.value.find(item => String(item.id) === select.value)
+  if (!address || submitting.value || retryWithSameDetails.value || deliveryStatus.value === 'pending') {
+    select.value = chosenAddress.value
+    return
+  }
+  const recipient = checkoutRecipient(address, verifiedCities.value)
+  savedAddressCityError.value = recipient === null
+  if (!recipient) {
+    select.value = chosenAddress.value
+    return
+  }
+  Object.assign(customer, recipient)
+  selectedAddressId.value = String(address.id)
+}
+
+async function loadSavedAddresses() {
+  addressRequest?.abort()
+  savedAddresses.value = []
+  savedAddressesError.value = false
+  savedAddressCityError.value = false
+  selectedAddressId.value = ''
+  const accountId = auth.user?.id
+  savedAddressesLoading.value = Boolean(accountId)
+  if (!accountId) return
+  const request = new AbortController()
+  addressRequest = request
+  try {
+    const response = await auth.apiFetch<{ data: SavedCheckoutAddress[] }>('/user/addresses', {
+      signal: request.signal, retry: false,
+    })
+    if (!request.signal.aborted && auth.user?.id === accountId) savedAddresses.value = response.data
+  } catch {
+    if (!request.signal.aborted && auth.user?.id === accountId) savedAddressesError.value = true
+  } finally {
+    if (!request.signal.aborted && auth.user?.id === accountId) savedAddressesLoading.value = false
+  }
+}
+
+watch(() => auth.user?.id, (id, previous) => {
+  if (!ready.value) return
+  if (previous && previous !== id) {
+    // Never leave the previous signed-in recipient visible after a session change.
+    Object.assign(customer, { customer_name: '', customer_phone: '', customer_email: '', shipping_address: '', city: '' })
+  }
+  void loadSavedAddresses()
+})
+
+watch(() => [customer.customer_name, customer.customer_phone, customer.shipping_address, customer.city], () => {
+  savedAddressCityError.value = false
 })
 
 const ready = ref(false)
@@ -413,25 +479,17 @@ onMounted(async () => {
     const { recover, ...rest } = route.query
     void router.replace({ query: rest })
   }
+  const initialAccountId = auth.user?.id
+  if (initialAccountId) void loadSavedAddresses()
   await auth.initAuth()
-  if (!auth.isLoggedIn || !auth.user) return
-  customer.customer_name ||= auth.user.name
-  customer.customer_phone ||= auth.user.phone || ''
+  if (!auth.user || recoveryOnly.value || pendingOrder.value || retryWithSameDetails.value || submitting.value) return
+  // Address data only enters the form when the buyer deliberately selects a saved address.
+  // Account email is independent of the shipping recipient.
   customer.customer_email ||= auth.user.email
-  try {
-    const response = await auth.apiFetch<{ data: Array<{ address: string; city: string; phone?: string; is_default: boolean }> }>('/user/addresses')
-    const address = response.data.find(item => item.is_default) || response.data[0]
-    if (address) {
-      customer.shipping_address ||= address.address
-      customer.city ||= address.city
-      customer.customer_phone ||= address.phone || ''
-    }
-  } catch {
-    // Guest entry fields remain available when a saved address cannot be retrieved.
-  }
 })
 
 onBeforeUnmount(() => {
+  addressRequest?.abort()
   ++quoteRun
   ++otpCycle
   quoteRequest?.abort()
@@ -526,6 +584,28 @@ onBeforeUnmount(() => {
           </div>
           <fieldset class="space-y-4" :disabled="submitting || retryWithSameDetails">
             <legend class="font-serif font-bold mb-3">{{ $tr("1. Contact and delivery details") }}</legend>
+            <div v-if="savedAddresses.length" class="min-w-0 border border-brand-border bg-brand-cream/40 p-3 sm:p-4">
+              <label for="checkout-saved-address">{{ $tr("Use a saved address") }}</label>
+              <select id="checkout-saved-address" :value="chosenAddress" class="checkout-input"
+                aria-describedby="checkout-saved-address-help"
+                :aria-invalid="savedAddressCityError ? 'true' : undefined"
+                :aria-errormessage="savedAddressCityError ? 'checkout-saved-address-error' : undefined"
+                :disabled="deliveryStatus === 'pending'"
+                @change="selectCheckoutAddress">
+                <option value="" disabled>{{ $tr("Choose a saved address") }}</option>
+                <option v-for="address in savedAddresses" :key="address.id" :value="String(address.id)">
+                  {{ $tr("{arg0} · {arg1} · {arg2}", { arg0: address.label, arg1: address.recipient_name, arg2: address.city }) }}{{ address.is_default ? ' ' + $tr("(default)") : '' }}
+                </option>
+              </select>
+              <p id="checkout-saved-address-help" class="mt-1 text-xs text-brand-muted">
+                {{ $tr("Select an address to fill in the recipient and delivery details, or enter them below.") }}
+              </p>
+              <p v-if="savedAddressCityError" id="checkout-saved-address-error" role="alert" class="mt-2 text-sm text-red-800">
+                {{ $tr("This saved address is outside the current delivery area. Choose another address or enter one below.") }}
+              </p>
+            </div>
+            <p v-else-if="savedAddressesLoading" role="status" class="text-sm text-brand-muted">{{ $tr("Loading saved addresses…") }}</p>
+            <p v-else-if="savedAddressesError" role="status" class="text-sm text-brand-muted">{{ $tr("Could not load saved addresses. Enter your delivery details below.") }}</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div><label for="customer-name">{{ $tr("Full name *") }}</label><input id="customer-name" v-model="customer.customer_name" class="checkout-input" autocomplete="name" maxlength="255" required></div>
               <div><label for="customer-phone">{{ $tr("Mobile phone *") }}</label><input dir="ltr" id="customer-phone" v-model="customer.customer_phone" class="checkout-input" type="tel" autocomplete="tel" maxlength="50" required></div>
@@ -630,8 +710,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.checkout-input { @apply block mt-1 w-full bg-white border border-brand-border px-3 py-2; }
+.checkout-input { @apply block mt-1 w-full min-h-11 min-w-0 bg-white border border-brand-border px-3 py-2; }
 .primary-action { @apply py-3 px-5 bg-brand-charcoal text-white font-semibold disabled:opacity-50; }
 .outline-action { @apply py-2 px-3 bg-white border border-brand-charcoal text-brand-charcoal disabled:opacity-50; }
-:where(input, textarea, button, a):focus-visible { outline: 2px solid #202020; outline-offset: 3px; }
+:where(input, select, textarea, button, a):focus-visible { outline: 2px solid #202020; outline-offset: 3px; }
 </style>
