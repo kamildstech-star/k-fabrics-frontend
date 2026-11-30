@@ -1,3 +1,4 @@
+import { codReconciling, courierReturnLabel, noCodDue, type CourierReturnState } from './shipment-status.ts'
 import { expiredCodCopy, formatPakistanDeadline, pendingCodDeadlineCopy } from './checkout-localization.ts'
 import { translateStorefront } from './storefront-language.ts'
 import type { StorefrontLanguage } from './storefront-language.ts'
@@ -23,6 +24,8 @@ export interface OrderReceipt {
   order_status: string
   cod_confirmation_expires_at?: string | null
   cancellation_reason_code?: string | null
+  rto_state?: CourierReturnState | null
+  cod_settlement_pending?: boolean
 }
 
 const escape = (value: unknown) => String(value ?? '').replace(/[&<>"']/g, char => ({
@@ -85,8 +88,8 @@ export function receiptMarkup(receipt: OrderReceipt, trackingCode: string | null
       <dt>${copy('Shipping')}</dt><dd>${currency(receipt.shipping_fee)}</dd>
       ${discount}<dt class="kf-receipt-total">${copy('Order total')}</dt><dd class="kf-receipt-total">${currency(receipt.total_amount)}</dd>
       ${advance}<dt>${copy('Payment method')}</dt><dd>${copy(label(receipt.payment_method))}</dd>
-      <dt>${copy('Payment status')}</dt><dd>${copy(label(receipt.payment_status))}</dd>
-      <dt>${copy('Order status')}</dt><dd>${copy(label(receipt.order_status))}</dd>
+      <dt>${copy('Payment status')}</dt><dd>${copy(receipt.payment_method === 'cod' && receipt.rto_state ? noCodDue : receipt.cod_settlement_pending ? codReconciling : label(receipt.payment_status))}</dd>
+      <dt>${copy('Order status')}</dt><dd>${copy(courierReturnLabel(receipt.rto_state) ?? label(receipt.order_status))}</dd>
     </dl>
     ${codStatus ? `<p>${codStatus}</p>` : ''}
     <p>${copy('This receipt acknowledges your order. It is not proof of payment.')}</p>${privateCode}

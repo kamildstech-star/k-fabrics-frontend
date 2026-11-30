@@ -59,3 +59,15 @@ test('receipt shows a Pakistan-time COD deadline or a safe expiry reason, never 
   assert.doesNotMatch(receiptMarkup(expired, null, url), /internal note|Pakistan time/)
   assert.doesNotMatch(receiptMarkup({ ...expired, cancellation_reason_code: 'order_cancelled' }, null, url), /not received in time/)
 })
+
+test('printed receipts separate courier returns and COD remittance from fulfillment', () => {
+  const url = 'https://shop.example.test/track-order'
+  const delivered = receiptMarkup({ ...receipt, order_status: 'delivered', cod_settlement_pending: true }, null, url)
+  assert.match(delivered, /Courier settlement pending/)
+  assert.match(delivered, /delivered/)
+  const undelivered = { ...receipt, order_status: 'shipped', rto_state: 'inspected', private_inspection_note: 'Fixture private note' }
+  assert.match(receiptMarkup(undelivered, null, url), /Undelivered: return inspection complete/)
+  assert.match(receiptMarkup(undelivered, null, url), /No cash on delivery due/)
+  assert.match(receiptMarkup(undelivered, null, url, 'ur'), /پارسل کی جانچ مکمل ہے/)
+  assert.doesNotMatch(receiptMarkup(undelivered, null, url), /Fixture private note/)
+})

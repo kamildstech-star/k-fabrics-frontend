@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { courierReturnLabel } from '~/utils/shipment-status'
 import { useAuthStore } from '~/stores/auth'
 import { useCartStore } from '~/stores/cart'
 
@@ -538,7 +539,7 @@ const handleLogout = async () => {
                             : 'bg-brand-gold/10 text-brand-gold border-brand-gold/30'
                         ]"
                       >
-                        {{ $tr(order.order_status.replace(/_/g, ' ')) }}
+                        {{ $tr(courierReturnLabel(order.rto_state) ?? order.order_status.replace(/_/g, ' ')) }}
                       </span>
                     </div>
                     <p class="text-[11px] text-brand-muted mt-0.5">
