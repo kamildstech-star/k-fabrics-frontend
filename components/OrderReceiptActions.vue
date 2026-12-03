@@ -52,7 +52,7 @@ const saveReceipt = async (mode: 'download' | 'print') => {
       const url = URL.createObjectURL(new Blob([receiptDocument(markup, receiptLanguage)], { type: 'text/html;charset=utf-8' }))
       const link = document.createElement('a')
       link.href = url
-      link.download = `K-Fabrics-receipt-${receipt.order_number.replace(/[^A-Za-z0-9-]/g, '_')}.html`
+      link.download = `Kainat-Stiching-receipt-${receipt.order_number.replace(/[^A-Za-z0-9-]/g, '_')}.html`
       document.body.appendChild(link)
       try {
         link.click()
