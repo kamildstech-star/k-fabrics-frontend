@@ -1,3 +1,5 @@
+import { colorKey, sizeKey, standardVariants, variantPrice, type ProductVariant } from './catalog-merchandising.ts'
+import { localizedLandingPath } from './localized-seo.ts'
 import { plainProductDescription } from './product-description.ts'
 
 export const indexableStaticPaths = [
@@ -26,6 +28,18 @@ export function storefrontUrl(siteUrl: unknown, localPath: string): string {
   const normalized = new URL(localPath, origin)
   if (normalized.origin !== origin) throw new Error('Expected a storefront-local URL')
   return normalized.href
+}
+
+export function landingSeoLinks(siteUrl: unknown, path: string) {
+  const canonical = storefrontUrl(siteUrl, path)
+  const en = storefrontUrl(siteUrl, localizedLandingPath(path, 'en'))
+  const ur = storefrontUrl(siteUrl, localizedLandingPath(path, 'ur'))
+  return [
+    { rel: 'canonical' as const, href: canonical },
+    { rel: 'alternate' as const, hreflang: 'en-PK', href: en },
+    { rel: 'alternate' as const, hreflang: 'ur-PK', href: ur },
+    { rel: 'alternate' as const, hreflang: 'x-default', href: en },
+  ]
 }
 
 export function storefrontMediaUrl(raw: unknown, siteUrl: unknown): string | undefined {
@@ -60,12 +74,7 @@ export function upstreamHttpStatus(error: unknown): number | undefined {
   return typeof status === 'number' && Number.isInteger(status) ? status : undefined
 }
 
-type ProductVariant = {
-  size?: string
-  is_active?: boolean
-  stock_quantity?: number
-  price_override?: number | null
-}
+type SeoVariant = Partial<ProductVariant>
 type ProductPhoto = { is_primary?: boolean; image_url?: string | null }
 type ProductSnapshot = {
   id: number
@@ -77,7 +86,7 @@ type ProductSnapshot = {
   sale_price?: number | null
   primary_image?: string | null
   images: ProductPhoto[]
-  variants: ProductVariant[]
+  variants: SeoVariant[]
 }
 
 const validPrice = (value: unknown): value is number =>
@@ -138,8 +147,8 @@ export function productSeo(input: unknown, siteUrl: unknown) {
   }))]
   const price = product.sale_price ?? product.base_price
   const activeVariants = product.variants.filter(variant => variant.is_active === true)
-  const knownStandard = activeVariants.filter(variant => variant.size && variant.size !== 'Custom')
-  const hasCustom = activeVariants.some(variant => variant.size === 'Custom')
+  const knownStandard = activeVariants.filter(variant => variant.size?.trim() && sizeKey(variant.size) !== 'CUSTOM')
+  const hasCustom = activeVariants.some(variant => variant.size && sizeKey(variant.size) === 'CUSTOM')
   const uniformOffer = exactMoney(price) && knownStandard.length > 0
     && activeVariants.every(variant => Boolean(variant.size))
     && knownStandard.every(variant => {
@@ -158,6 +167,51 @@ export function productSeo(input: unknown, siteUrl: unknown) {
         availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       }
     : undefined
+  const base = {
+    name: product.name,
+    url,
+    ...(description ? { description } : {}),
+    ...(images.length ? { image: images } : {}),
+  }
+  // The product gallery is not keyed by colour. Don't imply that its photos
+  // depict every colour. Size variants of the same colour can use that gallery.
+  const complete = knownStandard.every((variant): variant is ProductVariant =>
+    typeof variant.id === 'number' && Number.isSafeInteger(variant.id) && variant.id > 0
+    && typeof variant.sku === 'string' && Boolean(variant.sku.trim())
+    && (variant.color == null || typeof variant.color === 'string')
+    && typeof variant.stock_quantity === 'number' && Number.isInteger(variant.stock_quantity) && variant.stock_quantity >= 0
+    && validPrice(variantPrice(product, variant)) && exactMoney(variantPrice(product, variant)))
+  const selectable = complete ? standardVariants(knownStandard as ProductVariant[]) : []
+  const canGroup = images.length > 0 && selectable.length > 1
+    && new Set(selectable.map(variant => colorKey(variant.color))).size === 1
+    && new Set(selectable.map(variant => variant.sku?.trim())).size === selectable.length
+  const variantSchema = canGroup ? {
+    '@type': 'ProductGroup',
+    ...base,
+    productGroupID: String(product.id),
+    variesBy: ['https://schema.org/size'],
+    hasVariant: selectable.map(variant => {
+      const destination = new URL(url)
+      destination.searchParams.set('variant', String(variant.id))
+      const variantUrl = destination.href
+      return {
+        '@type': 'Product',
+        ...base,
+        name: `${product.name} (${sizeKey(variant.size)})`,
+        url: variantUrl,
+        sku: variant.sku?.trim(),
+        size: sizeKey(variant.size),
+        ...(variant.color?.trim() ? { color: variant.color.trim() } : {}),
+        offers: {
+          '@type': 'Offer',
+          url: variantUrl,
+          priceCurrency: 'PKR',
+          price: variantPrice(product, variant).toFixed(2),
+          availability: variant.stock_quantity > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        },
+      }
+    }),
+  } : undefined
   return {
     url,
     title: `${product.name} | K. Fabrics`,
@@ -165,12 +219,11 @@ export function productSeo(input: unknown, siteUrl: unknown) {
     primaryImage: images[0],
     schema: {
       '@context': 'https://schema.org',
-      '@type': 'Product',
-      name: product.name,
-      url,
-      ...(description ? { description } : {}),
-      ...(images.length ? { image: images } : {}),
-      ...(offers ? { offers } : {}),
+      ...(variantSchema ?? {
+        '@type': 'Product',
+        ...base,
+        ...(offers ? { offers } : {}),
+      }),
     },
   }
 }

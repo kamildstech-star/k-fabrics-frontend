@@ -3,7 +3,7 @@ import { useCartStore } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
 import { useWishlistStore } from '~/stores/wishlist'
 
-const { $storefrontLanguage: { isUrdu, toggle: toggleLanguage } } = useNuxtApp()
+const { $storefrontLanguage: { isUrdu, toggle: toggleLanguage, alternateHref, localizedHref } } = useNuxtApp()
 const cart = useCartStore()
 const auth = useAuthStore()
 const wishlist = useWishlistStore()
@@ -56,16 +56,16 @@ const chatUrl = computed(() => whatsapp())
 
       <!-- Desktop Left Navigation Links -->
       <nav :aria-label="$tr('Main navigation')" class="hidden lg:flex items-center space-x-8 rtl:space-x-reverse text-xs font-medium uppercase tracking-luxury text-brand-charcoal">
-        <NuxtLink to="/shop?sort=newest" class="hover:text-brand-gold transition-colors">
+        <NuxtLink :to="localizedHref('/shop?sort=newest')" class="hover:text-brand-gold transition-colors">
           {{ $tr("New In") }}
         </NuxtLink>
-        <NuxtLink to="/shop?category=daily-pret" class="hover:text-brand-gold transition-colors">
+        <NuxtLink :to="localizedHref('/shop?category=daily-pret')" class="hover:text-brand-gold transition-colors">
           {{ $tr("Pret") }}
         </NuxtLink>
-        <NuxtLink to="/shop?category=co-ord-sets" class="hover:text-brand-gold transition-colors">
+        <NuxtLink :to="localizedHref('/shop?category=co-ord-sets')" class="hover:text-brand-gold transition-colors">
           {{ $tr("Co-ords") }}
         </NuxtLink>
-        <NuxtLink to="/stitching" class="hover:text-brand-gold transition-colors text-brand-gold">
+        <NuxtLink :to="localizedHref('/stitching')" class="hover:text-brand-gold transition-colors text-brand-gold">
           {{ $tr("Custom Stitching") }}
         </NuxtLink>
         <NuxtLink to="/track-order" class="hover:text-brand-gold transition-colors">
@@ -87,7 +87,14 @@ const chatUrl = computed(() => whatsapp())
 
       <!-- Right Utility Actions -->
       <div class="flex shrink-0 items-center gap-0.5 text-brand-charcoal min-[360px]:gap-2 sm:gap-5">
-        <button
+        <!-- A regular link is intentional: Vue Router treats a same-query alias as the current route. -->
+        <a v-if="alternateHref" :href="alternateHref" data-language-switch
+          class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded border border-brand-border px-1.5 text-xs font-semibold hover:border-brand-charcoal sm:px-2"
+          :lang="isUrdu ? 'en-PK' : 'ur-PK'" :dir="isUrdu ? 'ltr' : 'rtl'"
+          :aria-label="isUrdu ? 'Switch to English' : 'ویب سائٹ اردو میں دیکھیں'">
+          {{ isUrdu ? 'EN' : 'اردو' }}
+        </a>
+        <button v-else
           type="button"
           data-language-switch
           class="min-h-11 min-w-11 shrink-0 rounded border border-brand-border px-1.5 text-xs font-semibold hover:border-brand-charcoal sm:px-2"
@@ -211,35 +218,35 @@ const chatUrl = computed(() => whatsapp())
           <!-- Nav Items -->
           <nav :aria-label="$tr('Mobile navigation')" class="flex flex-col space-y-5 py-6 text-sm font-medium uppercase tracking-luxury">
             <NuxtLink
-              to="/shop?sort=newest"
+              :to="localizedHref('/shop?sort=newest')"
               class="text-brand-charcoal hover:text-brand-gold transition-colors"
               @click="mobileMenuOpen = false"
             >
               {{ $tr("New In") }}
             </NuxtLink>
             <NuxtLink
-              to="/shop?category=daily-pret"
+              :to="localizedHref('/shop?category=daily-pret')"
               class="text-brand-charcoal hover:text-brand-gold transition-colors"
               @click="mobileMenuOpen = false"
             >
               {{ $tr("Daily Pret") }}
             </NuxtLink>
             <NuxtLink
-              to="/shop?category=co-ord-sets"
+              :to="localizedHref('/shop?category=co-ord-sets')"
               class="text-brand-charcoal hover:text-brand-gold transition-colors"
               @click="mobileMenuOpen = false"
             >
               {{ $tr("Co-ord Sets") }}
             </NuxtLink>
             <NuxtLink
-              to="/shop?category=festive-edit"
+              :to="localizedHref('/shop?category=festive-edit')"
               class="text-brand-charcoal hover:text-brand-gold transition-colors"
               @click="mobileMenuOpen = false"
             >
               {{ $tr("Festive Edit") }}
             </NuxtLink>
             <NuxtLink
-              to="/stitching"
+              :to="localizedHref('/stitching')"
               class="text-brand-gold font-semibold flex items-center space-x-1 rtl:space-x-reverse"
               @click="mobileMenuOpen = false"
             >

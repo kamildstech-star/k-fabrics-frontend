@@ -5,7 +5,7 @@ import { useAuthStore } from '~/stores/auth'
 import { convertMeasurements, measurementPayload, requiredMeasurementLabels } from '~/utils/checkout'
 import { useRecentlyViewed } from '~/composables/useRecentlyViewed'
 import { productPageStatus, productSeo, seoJson } from '~/utils/seo'
-import { catalogPrice, chooseSize, colorKey, isCustomVariant, sizeKey, standardVariants, variantColors, variantPrice, variantSizes } from '~/utils/catalog-merchandising'
+import { catalogPrice, chooseSize, colorKey, isCustomVariant, sizeKey, standardVariants, variantFromQuery, variantColors, variantPrice, variantSizes } from '~/utils/catalog-merchandising'
 import type { ProductVariant } from '~/utils/catalog-merchandising'
 
 const config = useRuntimeConfig()
@@ -229,6 +229,14 @@ function selectSize(size: string) {
 
 function initializeOptions() {
   if (!product.value) return
+  const exact = variantFromQuery(readyChoices.value, route.query.variant)
+  if (exact) {
+    selectedSize.value = sizeKey(exact.size)
+    selectedColor.value = colorKey(exact.color)
+    isCustomFit.value = false
+    resetOptionErrors()
+    return
+  }
   const requested = chooseSize(readyChoices.value, route.query.size)
   const options = requested.size ? requested.choices : availableColors.value
   selectedSize.value = requested.size
@@ -236,7 +244,7 @@ function initializeOptions() {
   selectedColor.value = options.length > 1 ? null : options[0]?.key ?? ''
   resetOptionErrors()
 }
-watch([() => product.value?.id, () => route.query.size], initializeOptions, { immediate: true })
+watch([() => product.value?.id, () => route.query.size, () => route.query.variant], initializeOptions, { immediate: true })
 watch(customFitAvailable, available => { if (!available) isCustomFit.value = false })
 
 function focusSizeChoice() {

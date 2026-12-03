@@ -5,7 +5,8 @@ import CartDrawer from '~/components/CartDrawer.vue'
 import { useCartStore } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
 import { useWishlistStore } from '~/stores/wishlist'
-import { indexableStaticPaths, storefrontUrl } from '~/utils/seo'
+import { landingLocale, localizedLandingPath } from '~/utils/localized-seo'
+import { indexableStaticPaths, landingSeoLinks, storefrontUrl } from '~/utils/seo'
 
 const auth = useAuthStore()
 const wishlist = useWishlistStore()
@@ -13,6 +14,9 @@ const route = useRoute()
 const { public: { siteUrl } } = useRuntimeConfig()
 useHead(() => {
   const path = route.path.replace(/\/+$/, '') || '/'
+  if (landingLocale(path) && localizedLandingPath(path, 'en') !== '/shop') {
+    return { link: landingSeoLinks(siteUrl, path) }
+  }
   return indexableStaticPaths.some(indexable => indexable === path)
     ? { link: [{ rel: 'canonical', href: storefrontUrl(siteUrl, path) }] }
     : {}

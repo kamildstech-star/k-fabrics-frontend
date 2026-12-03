@@ -88,7 +88,7 @@ useSeoMeta({
             {{ $tr("No two women possess the same silhouette, yet mass-produced off-the-rack sizing forces compromise. At K. Fabrics, our master tailors (*Ustaads*) bridge centuries of eastern dressmaking tradition with modern minimalist design.") }}
           </p>
           <p class="text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
-            {{ $tr("Whether selecting standard Pret or entering your bespoke measurements for a modest +Rs. 300 surcharge, every seam is reinforced with double French stitching, matched thread counts, and organza hem inlays.") }}
+            {{ $tr("Explore the available ready-to-wear sizes or choose custom fitting where the product page offers it. The fitting fee and availability are shown on the product page.") }}
           </p>
           <div class="pt-2">
             <NuxtLink

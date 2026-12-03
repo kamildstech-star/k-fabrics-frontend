@@ -68,3 +68,16 @@ test('legacy HTML exposes only formatted text and safe structure; metadata stays
   assert.equal(result.description,'Fabric & care Soft Lawn Hand wash only Line dry Cool iron Label')
   assert.equal(result.schema.description,result.description)
 })
+
+test('variant deep links resolve only the available storefront choice, including sold-out sizes', async () => {
+  const { variantFromQuery } = await import('../utils/catalog-merchandising.ts')
+  const variant = { id: 5, size: 'M', color: 'Ivory', is_active: true, stock_quantity: 0 }
+  const duplicate = { ...variant, id: 8, stock_quantity: 2 }
+  const custom = { ...variant, id: 9, size: 'Custom' }
+  assert.equal(variantFromQuery([variant], '5'), variant)
+  assert.equal(variantFromQuery([variant, duplicate], '5'), undefined)
+  assert.equal(variantFromQuery([variant, duplicate, custom], '8'), duplicate)
+  for (const value of [null, ['8'], '08', '5.5', '9', '9007199254740992']) {
+    assert.equal(variantFromQuery([variant, duplicate, custom], value), undefined)
+  }
+})

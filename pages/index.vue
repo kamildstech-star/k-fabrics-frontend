@@ -36,6 +36,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
       ? 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1000&q=80'
       : 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=80')
 }
+const { $storefrontLanguage: { localizedHref } } = useNuxtApp()
 </script>
 
 <template>
@@ -67,13 +68,13 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
 
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
           <NuxtLink
-            to="/shop"
+            :to="localizedHref('/shop')"
             class="w-full sm:w-auto px-9 py-4 bg-white text-brand-charcoal hover:bg-brand-gold hover:text-white text-xs uppercase tracking-luxury font-medium transition-all duration-300 shadow-md"
           >
             {{ $tr("Shop Ready-to-Wear") }}
           </NuxtLink>
           <NuxtLink
-            to="/stitching"
+            :to="localizedHref('/stitching')"
             class="w-full sm:w-auto px-9 py-4 border border-white text-white hover:bg-white hover:text-brand-charcoal text-xs uppercase tracking-luxury font-medium transition-all duration-300 backdrop-blur-sm"
           >
             {{ $tr("Book Custom Stitching") }}
@@ -136,7 +137,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </h2>
           </div>
           <NuxtLink
-            to="/shop"
+            :to="localizedHref('/shop')"
             class="text-xs uppercase tracking-luxury text-brand-charcoal hover:text-brand-gold transition-colors border-b border-brand-charcoal hover:border-brand-gold pb-0.5 mt-4 sm:mt-0 font-medium"
           >
             {{ $tr("View All Collection →") }}
@@ -190,7 +191,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
           </ul>
 
           <NuxtLink
-            to="/stitching"
+            :to="localizedHref('/stitching')"
             class="inline-block px-9 py-4 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors duration-200"
           >
             {{ $tr("Book Custom Stitching") }}
@@ -219,7 +220,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </svg>
           </div>
           <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Cash on delivery") }}</h3>
-          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Cash on delivery available across all cities and towns in Pakistan.") }}</p>
+          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Cash on delivery is available for eligible orders when shown at checkout.") }}</p>
         </div>
 
         <!-- Block 2: Custom Fitting -->
@@ -230,7 +231,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </svg>
           </div>
           <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Custom Fitting") }}</h3>
-          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Tailored precisely to your body measurements or sample suit.") }}</p>
+          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Check the product or stitching page for available made-to-measure options.") }}</p>
         </div>
 
         <!-- Block 3: Quality Check -->
@@ -252,7 +253,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </svg>
           </div>
           <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Stylist Assistance") }}</h3>
-          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Live WhatsApp styling advice, measurement help & updates.") }}</p>
+          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("See our FAQs for help with sizes, orders and exchanges.") }}</p>
         </div>
       </div>
     </section>

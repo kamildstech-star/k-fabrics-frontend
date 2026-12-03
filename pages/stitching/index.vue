@@ -3,6 +3,8 @@ import { useCartStore, type CustomFittingMeasurements } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
 import { convertMeasurements, hasNumericMeasurements, measurementPayload, requiredMeasurementLabels } from '~/utils/checkout'
 
+definePageMeta({ alias: '/ur/stitching' })
+
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase || 'http://localhost:8000/api/v1'
 
@@ -280,6 +282,11 @@ const finalizeBooking = (proceedToCheckout = false) => {
     router.push('/checkout')
   }
 }
+const { $tr: tr, $storefrontLanguage: { localizedHref } } = useNuxtApp()
+useSeoMeta({
+  title: () => tr('Custom Stitching & Tailoring | K. Fabrics Pakistan'),
+  description: () => tr('Check online stitching availability and learn how to send fabric, submit measurements and confirm the tailoring advance.'),
+})
 </script>
 
 <template>
@@ -307,7 +314,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
         <p v-if="servicesError">{{ $tr("We couldn’t check availability right now. Please try again later.") }}</p>
         <p v-else-if="!tailoringAvailable">{{ $tr("Bookings are paused until verified bank-transfer payment is available. Please don’t send fabric or measurements yet.") }}</p>
         <p v-else>{{ $tr("No tailoring packages are accepting bookings at the moment.") }}</p>
-        <NuxtLink to="/shop" class="inline-block font-semibold underline underline-offset-4">{{ $tr("Shop ready-to-wear") }}</NuxtLink>
+        <NuxtLink :to="localizedHref('/shop')" class="inline-block font-semibold underline underline-offset-4">{{ $tr("Shop ready-to-wear") }}</NuxtLink>
       </section>
       <template v-else>
       <!-- 3-Step Luxury Progress Stepper -->

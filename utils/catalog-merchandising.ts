@@ -1,5 +1,6 @@
 export interface ProductVariant {
   id: number
+  sku?: string | null
   size: string
   color?: string | null
   color_hex?: string | null
@@ -31,6 +32,14 @@ export function standardVariants(variants: readonly ProductVariant[] = []): Prod
     if (!previous || legacyPriority(variant, previous) < 0) choices.set(key, variant)
   }
   return [...choices.values()].sort(legacyPriority)
+}
+
+/** Only published, selectable ready-to-wear variants may be preselected. */
+export function variantFromQuery(variants: readonly ProductVariant[], value: unknown) {
+  if (typeof value !== 'string' || !/^[1-9][0-9]{0,15}$/.test(value)) return
+  const id = Number(value)
+  if (!Number.isSafeInteger(id)) return
+  return standardVariants(variants).find(variant => variant.id === id)
 }
 
 export function variantSizes(variants: readonly ProductVariant[]) {
