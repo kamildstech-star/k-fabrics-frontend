@@ -19,7 +19,7 @@ const searchError = ref('')
 const result = ref<OrderTracking | null>(null)
 const resultTitle = ref<HTMLElement | null>(null)
 
-useSeoMeta({ title: 'Track an Order | K. Fabrics', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Track an Order | Kainat Stiching', robots: 'noindex, nofollow' })
 useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
 
 const stages = [

@@ -771,7 +771,7 @@ const handleLogout = async () => {
               <h2 class="font-serif text-xl font-bold uppercase tracking-luxury text-brand-charcoal">
                 {{ $tr("Account Information") }}
               </h2>
-              <p class="text-xs text-brand-muted">{{ $tr("Your registered details at K. Fabrics Atelier") }}</p>
+              <p class="text-xs text-brand-muted">{{ $tr("Your registered details at Kainat Stiching Atelier") }}</p>
             </div>
 
             <div class="border border-brand-border bg-white p-6 sm:p-8 space-y-4 max-w-xl text-xs">

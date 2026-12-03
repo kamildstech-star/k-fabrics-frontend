@@ -96,7 +96,7 @@ const pageTitle = computed(() => {
   if (search.value) return tr("Search results for “{query}”", { query: search.value })
   return tr(categories.value.find(category => category.id === selected.value.category)?.label || 'Ready-to-Wear Collection')
 })
-const title = computed(() => `${pageTitle.value}${page.value > 1 ? ` – Page ${page.value}` : ''} | K. Fabrics`)
+const title = computed(() => `${pageTitle.value}${page.value > 1 ? ` – Page ${page.value}` : ''} | Kainat Stiching`)
 const adHocFilters = computed(() => Boolean(
   selected.value.size || selected.value.fabric_type || selected.value.piece_type
     || selected.value.color || minPrice.value || maxPrice.value,

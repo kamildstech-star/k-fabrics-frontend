@@ -75,12 +75,11 @@ const chatUrl = computed(() => whatsapp())
 
       <!-- Center Luxury Serif Logo -->
       <div class="min-w-0 text-center">
-        <NuxtLink to="/" class="inline-block">
-          <span class="whitespace-nowrap font-serif text-base min-[360px]:text-2xl sm:text-3xl font-bold tracking-luxury text-brand-charcoal uppercase select-none" lang="en" dir="ltr">
-            K. Fabrics
-          </span>
-          <span class="block whitespace-nowrap text-[7px] min-[360px]:text-[8px] tracking-[0.12em] min-[360px]:tracking-[0.3em] uppercase text-brand-muted -mt-1 font-sans">
-            {{ $tr("Minimalist Luxury") }}
+        <NuxtLink to="/" class="inline-flex max-w-full items-center gap-1.5 text-start sm:gap-2" aria-label="Kainat Stiching" lang="en" dir="ltr">
+          <img src="/images/kainat-brand-mark.png" width="44" height="44" alt=""
+            class="size-8 shrink-0 sm:size-11">
+          <span class="font-serif text-[13px] font-semibold leading-tight text-brand-charcoal min-[360px]:text-[15px] sm:text-xl">
+            Kainat Stiching
           </span>
         </NuxtLink>
       </div>

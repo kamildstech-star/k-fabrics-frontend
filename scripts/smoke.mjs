@@ -116,6 +116,19 @@ try {
     await delay(100)
   }
   assert.ok(ready, 'Nitro should start and serve FAQ')
+  const brandedHome = await (await get('/')).text()
+  assert.match(brandedHome, /<title>Kainat Stiching \|/)
+  assert.match(brandedHome, /property="og:site_name" content="Kainat Stiching"/)
+  assert.ok(brandedHome.includes(url + '/images/kainat-stiching-logo.webp'))
+  assert.match(brandedHome, /<a[^>]*aria-label="Kainat Stiching"[^>]*><img[^>]*src="\/images\/kainat-brand-mark.png"/)
+  assert.match(brandedHome, /<img[^>]*src="\/images\/kainat-stiching-logo.webp"[^>]*alt="Kainat Stiching"/)
+  assert.doesNotMatch(brandedHome, /K\. Fabrics/)
+  for (const asset of ['/images/kainat-brand-mark.png', '/images/kainat-stiching-logo.webp', '/favicon.ico']) {
+    const response = await get(asset)
+    assert.equal(response.status, 200, asset)
+    assert.match(response.headers.get('content-type') || '', /^image\//, asset)
+    assert.ok((await response.arrayBuffer()).byteLength > 100, asset)
+  }
   const shipping = await get('/policies/shipping')
   assert.equal(shipping.status, 200)
   const shippingHtml = await shipping.text()

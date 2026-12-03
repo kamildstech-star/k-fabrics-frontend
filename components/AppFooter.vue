@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { email, emailHref, whatsapp } = useStoreContact()
-const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question about your collection.'))
+const chatUrl = computed(() => whatsapp('Hello Kainat Stiching, I have a question about your collection.'))
 </script>
 
 <template>
@@ -10,9 +10,10 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-brand-border">
         <!-- Col 1: Brand Info -->
         <div class="space-y-4">
-          <span class="font-serif text-2xl font-bold tracking-luxury text-brand-charcoal uppercase block">
-            K. Fabrics
-          </span>
+          <NuxtLink to="/" class="inline-block" lang="en" dir="ltr">
+            <img src="/images/kainat-stiching-logo.webp" width="340" height="295" alt="Kainat Stiching"
+              loading="lazy" decoding="async" class="h-auto w-36">
+          </NuxtLink>
           <p class="text-xs text-brand-muted leading-relaxed">
             {{ $tr("Minimalist luxury ready-to-wear ladies clothing and bespoke custom tailoring. Crafted with fine organic lawn, linen, and silk for the modern silhouette.") }}
           </p>
@@ -117,7 +118,7 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
 
       <!-- Bottom Credits -->
       <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-brand-muted space-y-4 sm:space-y-0">
-        <p>{{ $tr("© 2026 K. Fabrics. All rights reserved.") }}</p>
+        <p>{{ $tr("© 2026 Kainat Stiching. All rights reserved.") }}</p>
         <div class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-[10px] uppercase tracking-wider">
           <NuxtLink to="/policies/privacy" class="hover:text-brand-charcoal transition-colors">
             {{ $tr("Privacy Policy & Terms") }}
@@ -139,7 +140,7 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
       target="_blank"
       rel="noopener noreferrer"
       class="fixed bottom-6 end-6 z-40 bg-[#08783D] text-white p-3.5 rounded-full shadow-xl hover:scale-105 transition-all duration-300 flex items-center justify-center group"
-      :aria-label="$tr('Chat on WhatsApp with K. Fabrics concierge')"
+      :aria-label="$tr('Chat on WhatsApp with Kainat Stiching concierge')"
     >
       <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
         <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1.002.547 1.799.821 2.806.821h.005c3.18 0 5.767-2.586 5.768-5.766.001-3.182-2.585-5.77-5.773-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.69.058-1.12-.08-.415-.133-.94-.317-1.616-.615-1.396-.616-2.298-2.025-2.368-2.118-.07-.093-.568-.756-.568-1.442s.36-1.025.488-1.164c.129-.139.281-.174.375-.174s.188.005.27.009c.087.004.204-.033.319.245.12.289.41 1.002.446 1.075.036.073.06.158.01.255-.05.097-.075.158-.15.244-.075.086-.157.192-.224.258-.075.074-.153.155-.066.305.087.15.387.638.83 1.032.571.508 1.052.665 1.202.739.15.074.238.065.326-.036.088-.101.376-.438.476-.588.1-.15.2-.125.337-.074.137.051.874.412 1.024.487.15.075.25.112.287.175.037.063.037.367-.107.772zM12 2C6.477 2 2 6.477 2 12c0 1.891.526 3.66 1.439 5.174L2 22l4.981-1.306C8.423 21.547 10.15 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z"/>

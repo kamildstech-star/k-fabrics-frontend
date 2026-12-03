@@ -160,7 +160,7 @@ export function productSeo(input: unknown, siteUrl: unknown) {
     : undefined
   return {
     url,
-    title: `${product.name} | K. Fabrics`,
+    title: `${product.name} | Kainat Stiching`,
     description: description || undefined,
     primaryImage: images[0],
     schema: {

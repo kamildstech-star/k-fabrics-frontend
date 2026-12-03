@@ -1,8 +1,8 @@
 <script setup lang="ts">
 useSeoMeta({
-  title: 'Our Craft & Heritage | K. Fabrics Pakistan',
-  description: 'Discover the story of K. Fabrics — rooted in Faisalabad, Pakistan. Master tailoring craftsmanship, pure unadulterated fabrics, and bespoke atelier fitting for the modern woman.',
-  ogTitle: 'Our Craft & Heritage | K. Fabrics Minimalist Luxury',
+  title: 'Our Craft & Heritage | Kainat Stiching Pakistan',
+  description: 'Discover the story of Kainat Stiching — rooted in Faisalabad, Pakistan. Master tailoring craftsmanship, pure unadulterated fabrics, and bespoke atelier fitting for the modern woman.',
+  ogTitle: 'Our Craft & Heritage | Kainat Stiching Minimalist Luxury',
   ogDescription: 'From pure organic lawn to bespoke tailor ateliers in Pakistan. Discover our heritage of slow fashion and master craftsmanship.',
   ogImage: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1200&q=80',
   twitterCard: 'summary_large_image',
@@ -23,13 +23,13 @@ useSeoMeta({
     <!-- Editorial Hero -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center">
       <span class="text-[11px] uppercase tracking-[0.3em] text-brand-gold font-semibold block mb-3">
-        {{ $tr("The K. Fabrics Atelier") }}
+        {{ $tr("The Kainat Stiching Atelier") }}
       </span>
       <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl text-brand-charcoal font-normal max-w-4xl mx-auto leading-tight">
         {{ $tr("Pure Textures. Tailored Mastery. Timeless Silhouettes.") }}
       </h1>
       <p class="mt-6 text-xs sm:text-sm text-brand-muted max-w-2xl mx-auto leading-relaxed font-light">
-        {{ $tr("Born in the textile heart of Pakistan, K. Fabrics was founded on an unapologetic standard: never compromise on the purity of the weave, and treat every stitched garment as an individual bespoke commission.") }}
+        {{ $tr("Born in the textile heart of Pakistan, Kainat Stiching was founded on an unapologetic standard: never compromise on the purity of the weave, and treat every stitched garment as an individual bespoke commission.") }}
       </p>
     </section>
 
@@ -55,7 +55,7 @@ useSeoMeta({
             {{ $tr("Weaving with Zero Synthetic Fillers") }}
           </h2>
           <p class="text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
-            {{ $tr("In an era dominated by rapid synthetic blends and disposable fast-fashion polyester, K. Fabrics takes a defiant stance. Our combed organic lawn is spun from premium long-staple cotton, breathing effortlessly through Pakistan’s sweltering summers.") }}
+            {{ $tr("In an era dominated by rapid synthetic blends and disposable fast-fashion polyester, Kainat Stiching takes a defiant stance. Our combed organic lawn is spun from premium long-staple cotton, breathing effortlessly through Pakistan’s sweltering summers.") }}
           </p>
           <p class="text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
             {{ $tr("From our weighted raw silk co-ords with hand-dyed earthy undertones to our featherlight festive chiffons, each textile is rigorously tested for drape, washability, and colorfastness before reaching the cutting room.") }}
@@ -85,7 +85,7 @@ useSeoMeta({
             {{ $tr("Precision Tailoring, Individualized to You") }}
           </h2>
           <p class="text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
-            {{ $tr("No two women possess the same silhouette, yet mass-produced off-the-rack sizing forces compromise. At K. Fabrics, our master tailors (*Ustaads*) bridge centuries of eastern dressmaking tradition with modern minimalist design.") }}
+            {{ $tr("No two women possess the same silhouette, yet mass-produced off-the-rack sizing forces compromise. At Kainat Stiching, our master tailors (*Ustaads*) bridge centuries of eastern dressmaking tradition with modern minimalist design.") }}
           </p>
           <p class="text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
             {{ $tr("Whether selecting standard Pret or entering your bespoke measurements for a modest +Rs. 300 surcharge, every seam is reinforced with double French stitching, matched thread counts, and organza hem inlays.") }}
@@ -114,7 +114,7 @@ useSeoMeta({
       </div>
     </section>
 
-    <!-- 3 Pillars of K. Fabrics -->
+    <!-- 3 Pillars of Kainat Stiching -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <div class="text-center max-w-xl mx-auto mb-12">
         <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-semibold block mb-2">

@@ -16,7 +16,7 @@ const route = useRoute()
 const { delivery, deliveryStatus } = useDeliveryCoverage()
 const { emailHref, whatsapp } = useStoreContact()
 
-useSeoMeta({ title: 'Checkout | K. Fabrics', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Checkout | Kainat Stiching', robots: 'noindex, nofollow' })
 useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
 
 const customer = reactive<CheckoutCustomer>({

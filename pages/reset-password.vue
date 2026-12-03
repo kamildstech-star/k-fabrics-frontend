@@ -2,7 +2,7 @@
 import { useAuthStore } from '~/stores/auth'
 import { apiError } from '~/utils/api-error'
 
-useSeoMeta({ title: 'Reset your password | K. Fabrics', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Reset your password | Kainat Stiching', robots: 'noindex, nofollow' })
 useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
 
 const auth = useAuthStore()
@@ -23,7 +23,7 @@ async function resetPassword() {
   if (busy.value) return
   const code = form.code.trim().toLowerCase()
   if (!/^[a-f0-9]{64}$/.test(code)) {
-    error.value = 'Copy the full code from your K. Fabrics email.'
+    error.value = 'Copy the full code from your Kainat Stiching email.'
     return
   }
   if (form.password !== form.password_confirmation) {
@@ -59,7 +59,7 @@ async function resetPassword() {
       <h1 class="font-serif text-3xl font-bold">{{ $tr("Reset your password") }}</h1>
       <p v-if="submitted" role="status">{{ $tr("Your password has been reset.") }} <NuxtLink class="underline font-semibold" to="/login">{{ $tr("Sign in with your new password") }}</NuxtLink>.</p>
       <form v-else class="space-y-4" @submit.prevent="resetPassword">
-        <p>{{ $tr("Enter your account email and the private code from your K. Fabrics email.") }}</p>
+        <p>{{ $tr("Enter your account email and the private code from your Kainat Stiching email.") }}</p>
         <div>
           <label for="reset-email" class="block font-semibold">{{ $tr("Account email") }}</label>
           <input dir="ltr" id="reset-email" v-model="form.email" class="w-full border border-brand-border bg-white p-3" type="email" autocomplete="username" maxlength="255" required>

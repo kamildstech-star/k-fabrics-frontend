@@ -4,10 +4,10 @@ import { formatPrice } from '~/utils/checkout'
 const { delivery, deliveryStatus, refreshDelivery } = useDeliveryCoverage()
 
 useSeoMeta({
-  title: 'Shipping & Delivery Policy | K. Fabrics Pakistan',
-  description: 'Check delivery coverage, shipping fees and private order tracking for K. Fabrics.',
-  ogTitle: 'Shipping & Delivery Policy | K. Fabrics',
-  ogDescription: 'Check K. Fabrics delivery coverage, shipping fees and order tracking.',
+  title: 'Shipping & Delivery Policy | Kainat Stiching Pakistan',
+  description: 'Check delivery coverage, shipping fees and private order tracking for Kainat Stiching.',
+  ogTitle: 'Shipping & Delivery Policy | Kainat Stiching',
+  ogDescription: 'Check Kainat Stiching delivery coverage, shipping fees and order tracking.',
 })
 </script>
 
