@@ -20,6 +20,7 @@ const receipt = {
 test('receipt includes the known itemized totals and keeps notes outside the printable copy', () => {
   const markup = receiptMarkup({ ...receipt, customer_phone: 'fixture private', notes: 'fixture confidential' }, null, 'https://shop.example.test/track-order')
   assert.match(markup, /Fixture &lt;Lawn &amp; &quot;Silk&quot;&gt;/)
+  assert.match(markup, /Kainat Stiching order receipt/)
   assert.match(markup, /Custom fitting included/)
   assert.match(markup, /PKR\s1,250\.00/)
   assert.match(markup, /advance required at checkout \(included in total\)/i)
@@ -41,6 +42,7 @@ test('Urdu receipts use RTL and keep private data and amounts unchanged', () => 
   const code = 'f'.repeat(64)
   const html = receiptDocument(receiptMarkup(receipt, code, 'https://shop.example.test/track-order', 'ur'), 'ur')
   assert.match(html, /<html lang="ur-PK" dir="rtl">/)
+  assert.match(html, /Kainat Stiching کی آرڈر رسید/)
   assert.match(html, /نجی ٹریکنگ/)
   assert.match(html, /PKR\s1,250\.00/)
   assert.match(html, new RegExp(`class="kf-private-code">${code}</strong>`))

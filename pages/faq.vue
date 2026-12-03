@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const { whatsapp, emailHref } = useStoreContact()
-const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question about your collection.'))
+const chatUrl = computed(() => whatsapp('Hello Kainat Stiching, I have a question about your collection.'))
 useSeoMeta({
-  title: 'Frequently Asked Questions & Support | K. Fabrics Pakistan',
-  description: 'Everything you need to know about bespoke stitching, measurement profiles, Cash on Delivery, courier handover, and exchange policies at K. Fabrics.',
-  ogTitle: 'FAQs & Concierge Support | K. Fabrics Minimalist Luxury',
+  title: 'Frequently Asked Questions & Support | Kainat Stiching Pakistan',
+  description: 'Everything you need to know about bespoke stitching, measurement profiles, Cash on Delivery, courier handover, and exchange policies at Kainat Stiching.',
+  ogTitle: 'FAQs & Concierge Support | Kainat Stiching Minimalist Luxury',
   ogDescription: 'Instant answers on custom tailoring, sizing, COD rules, and order delivery across Pakistan.',
 })
 

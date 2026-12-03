@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const { email, emailHref } = useStoreContact()
 useSeoMeta({
-  title: 'Privacy Policy & Terms of Service | K. Fabrics Pakistan',
-  description: 'Read how K. Fabrics handles customer, order and tailoring information.',
-  ogTitle: 'Privacy Policy & Terms of Service | K. Fabrics',
-  ogDescription: 'Transparent data protection and terms of service for K. Fabrics customers across Pakistan.',
+  title: 'Privacy Policy & Terms of Service | Kainat Stiching Pakistan',
+  description: 'Read how Kainat Stiching handles customer, order and tailoring information.',
+  ogTitle: 'Privacy Policy & Terms of Service | Kainat Stiching',
+  ogDescription: 'Transparent data protection and terms of service for Kainat Stiching customers across Pakistan.',
 })
 </script>
 
@@ -41,7 +41,7 @@ useSeoMeta({
             <span>{{ $tr("Introduction & Scope") }}</span>
           </h2>
           <p>
-            {{ $tr("Welcome to K. Fabrics (\"we,\" \"our,\" or \"us\"). We respect your privacy and are committed to protecting the personal data of our customers. This Privacy Policy and Terms of Service explains how we collect, utilize, store, and safeguard your information when you browse our website, purchase ready-to-wear garments, or submit custom tailoring measurement profiles.") }}
+            {{ $tr("Welcome to Kainat Stiching (\"we,\" \"our,\" or \"us\"). We respect your privacy and are committed to protecting the personal data of our customers. This Privacy Policy and Terms of Service explains how we collect, utilize, store, and safeguard your information when you browse our website, purchase ready-to-wear garments, or submit custom tailoring measurement profiles.") }}
           </p>
         </section>
 
@@ -94,7 +94,7 @@ useSeoMeta({
           <ul class="list-disc ps-5 space-y-2 text-brand-muted">
             <li><strong class="text-brand-charcoal font-medium">{{ $tr("Pricing & Stock:") }}</strong> {{ $tr("All prices are displayed in Pakistani Rupees (PKR) and are inclusive of standard local taxes. We reserve the right to correct accidental pricing or typographical errors.") }}</li>
             <li><strong class="text-brand-charcoal font-medium">{{ $tr("Custom Tailoring Accuracy:") }}</strong> {{ $tr("While our master ateliers adhere to high precision tolerances (±0.5 inches), slight nuances may occur due to the organic drape of natural fabrics (pure lawn vs. heavy raw silk).") }}</li>
-            <li><strong class="text-brand-charcoal font-medium">{{ $tr("Intellectual Property:") }}</strong> {{ $tr("All imagery, photography, styling, bespoke patterns, and branding displayed on kfabrics.com are the exclusive intellectual property of K. Fabrics. Unauthorized reproduction or commercial use is prohibited.") }}</li>
+            <li><strong class="text-brand-charcoal font-medium">{{ $tr("Intellectual Property:") }}</strong> {{ $tr("All imagery, photography, styling, bespoke patterns, and branding displayed on kfabrics.com are the exclusive intellectual property of Kainat Stiching. Unauthorized reproduction or commercial use is prohibited.") }}</li>
           </ul>
         </section>
 

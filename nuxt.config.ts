@@ -36,9 +36,10 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'K. Fabrics | Minimalist Luxury Ladies Clothing & Custom Fitting',
+      title: 'Kainat Stiching | Minimalist Luxury Ladies Clothing & Custom Fitting',
       meta: [
         { charset: 'utf-8' },
+        { property: 'og:site_name', content: 'Kainat Stiching' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         {
           name: 'description',

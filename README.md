@@ -1,4 +1,4 @@
-# K. Fabrics Storefront
+# Kainat Stiching Storefront
 
 Nuxt storefront for ready-to-wear, custom fit and standalone tailoring. The backend owns catalog availability, quoted prices, checkout, payments and tracking.
 

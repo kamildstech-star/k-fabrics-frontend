@@ -2,7 +2,7 @@
 import { useAuthStore } from '~/stores/auth'
 import { apiError } from '~/utils/api-error'
 
-useSeoMeta({ title: 'Forgot your password? | K. Fabrics', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Forgot your password? | Kainat Stiching', robots: 'noindex, nofollow' })
 useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
 
 const auth = useAuthStore()

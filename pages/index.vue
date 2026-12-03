@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { storefrontUrl } from '~/utils/seo'
 import ProductCard from '~/components/ProductCard.vue'
 
 const config = useRuntimeConfig()
@@ -36,6 +37,12 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
       ? 'https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?auto=format&fit=crop&w=1000&q=80'
       : 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1000&q=80')
 }
+const brandShareImage = computed(() => storefrontUrl(config.public.siteUrl, '/images/kainat-stiching-logo.webp'))
+useSeoMeta({
+  ogTitle: 'Kainat Stiching | Ready-to-Wear & Custom Fitting',
+  ogImage: brandShareImage,
+  ogImageAlt: 'Kainat Stiching logo',
+})
 </script>
 
 <template>

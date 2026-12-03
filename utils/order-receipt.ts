@@ -76,7 +76,7 @@ export function receiptMarkup(receipt: OrderReceipt, trackingCode: string | null
     <strong class="kf-private-code">${escape(trackingCode)}</strong>` : ''
 
   return `<article class="kf-receipt" lang="${language}-PK" dir="${language === 'ur' ? 'rtl' : 'ltr'}">
-    <header><h1>${copy('K. Fabrics order receipt')}</h1>
+    <header><h1>${copy('Kainat Stiching order receipt')}</h1>
     <p><strong>${copy('Order number:')}</strong> ${escape(receipt.order_number)}</p>
     ${formatted ? `<p><strong>${copy('Placed:')}</strong> ${escape(formatted)}</p>` : ''}</header>
     <table><thead><tr><th scope="col">${copy('Item')}</th><th scope="col">${copy('Qty')}</th><th scope="col">${copy('Amount')}</th></tr></thead>
@@ -98,6 +98,6 @@ export function receiptDocument(markup: string, language: StorefrontLanguage = '
   return `<!doctype html><html lang="${language}-PK" dir="${language === 'ur' ? 'rtl' : 'ltr'}"><head><meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${copy('K. Fabrics order receipt')}</title><style>${receiptStyles}</style>
+    <title>${copy('Kainat Stiching order receipt')}</title><style>${receiptStyles}</style>
   </head><body>${markup}</body></html>`
 }

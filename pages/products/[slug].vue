@@ -339,7 +339,7 @@ watch(
 // Use the catalog record rather than request parameters or invented fallback offers.
 const seo = computed(() => productSeo(product.value, config.public.siteUrl))
 useSeoMeta({
-  title: () => seo.value?.title ?? (notFound.value ? 'Item not found | K. Fabrics' : 'Item temporarily unavailable | K. Fabrics'),
+  title: () => seo.value?.title ?? (notFound.value ? 'Item not found | Kainat Stiching' : 'Item temporarily unavailable | Kainat Stiching'),
   description: () => seo.value?.description?.slice(0, 160),
   ogTitle: () => seo.value?.title,
   ogDescription: () => seo.value?.description?.slice(0, 200),
@@ -529,7 +529,7 @@ const handleAddToCart = () => {
 }
 
 const productWhatsApp = computed(() => product.value
-  ? whatsapp(`Hello K. Fabrics, I have a question about ${product.value.name}.`)
+  ? whatsapp(`Hello Kainat Stiching, I have a question about ${product.value.name}.`)
   : null)
 </script>
 

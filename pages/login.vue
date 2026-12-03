@@ -4,7 +4,7 @@ import { useAuthStore } from '~/stores/auth'
 const auth = useAuthStore()
 const router = useRouter()
 
-useSeoMeta({ title: 'Sign in | K. Fabrics', robots: 'noindex, nofollow' })
+useSeoMeta({ title: 'Sign in | Kainat Stiching', robots: 'noindex, nofollow' })
 
 const form = reactive({
   email: '',
@@ -108,7 +108,7 @@ const handleLogin = async () => {
       <!-- Registration Link -->
       <div class="mt-8 pt-6 border-t border-brand-border space-y-4 text-center text-xs">
         <p class="text-brand-muted">
-          {{ $tr("New to K. Fabrics?") }}
+          {{ $tr("New to Kainat Stiching?") }}
           <NuxtLink
             to="/register"
             class="text-brand-charcoal font-semibold hover:text-brand-gold ms-1 underline underline-offset-4"

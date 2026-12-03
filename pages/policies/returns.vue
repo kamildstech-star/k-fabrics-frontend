@@ -14,11 +14,11 @@ interface ReturnCase {
 
 const auth = useAuthStore()
 const { emailHref, whatsapp } = useStoreContact()
-const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question about a return or exchange.'))
+const chatUrl = computed(() => whatsapp('Hello Kainat Stiching, I have a question about a return or exchange.'))
 
 useSeoMeta({
-  title: 'Returns & Exchanges | K. Fabrics',
-  description: 'Learn how to privately request or check the status of a return, exchange, or problem with a delivered K. Fabrics order.',
+  title: 'Returns & Exchanges | Kainat Stiching',
+  description: 'Learn how to privately request or check the status of a return, exchange, or problem with a delivered Kainat Stiching order.',
 })
 useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
 
