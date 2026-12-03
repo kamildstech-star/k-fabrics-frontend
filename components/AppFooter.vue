@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const { email, emailHref, whatsapp } = useStoreContact()
 const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question about your collection.'))
+const { $storefrontLanguage: { localizedHref } } = useNuxtApp()
 </script>
 
 <template>
@@ -28,27 +29,27 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
           </h2>
           <ul class="space-y-2.5 text-xs text-brand-muted uppercase tracking-wider">
             <li>
-              <NuxtLink to="/shop?sort=newest" class="hover:text-brand-charcoal transition-colors">
+              <NuxtLink :to="localizedHref('/shop?sort=newest')" class="hover:text-brand-charcoal transition-colors">
                 {{ $tr("New Arrivals") }}
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/shop?category=daily-pret" class="hover:text-brand-charcoal transition-colors">
+              <NuxtLink :to="localizedHref('/shop?category=daily-pret')" class="hover:text-brand-charcoal transition-colors">
                 {{ $tr("Daily Pret") }}
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/shop?category=co-ord-sets" class="hover:text-brand-charcoal transition-colors">
+              <NuxtLink :to="localizedHref('/shop?category=co-ord-sets')" class="hover:text-brand-charcoal transition-colors">
                 {{ $tr("Co-ord Sets") }}
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/shop?category=festive-edit" class="hover:text-brand-charcoal transition-colors">
+              <NuxtLink :to="localizedHref('/shop?category=festive-edit')" class="hover:text-brand-charcoal transition-colors">
                 {{ $tr("Festive Edit") }}
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/stitching" class="text-brand-gold font-medium hover:underline">
+              <NuxtLink :to="localizedHref('/stitching')" class="text-brand-gold font-medium hover:underline">
                 {{ $tr("Custom Tailoring Atelier") }}
               </NuxtLink>
             </li>
@@ -82,7 +83,7 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
               </NuxtLink>
             </li>
             <li>
-              <NuxtLink to="/faq" class="hover:text-brand-charcoal transition-colors">
+              <NuxtLink :to="localizedHref('/faq')" class="hover:text-brand-charcoal transition-colors">
                 {{ $tr("FAQs & Contact") }}
               </NuxtLink>
             </li>

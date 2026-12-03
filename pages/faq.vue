@@ -1,11 +1,14 @@
 <script setup lang="ts">
+definePageMeta({ alias: '/ur/faq' })
+
+const { $tr: tr, $storefrontLanguage: { localizedHref } } = useNuxtApp()
 const { whatsapp, emailHref } = useStoreContact()
 const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question about your collection.'))
 useSeoMeta({
-  title: 'Frequently Asked Questions & Support | K. Fabrics Pakistan',
-  description: 'Everything you need to know about bespoke stitching, measurement profiles, Cash on Delivery, courier handover, and exchange policies at K. Fabrics.',
-  ogTitle: 'FAQs & Concierge Support | K. Fabrics Minimalist Luxury',
-  ogDescription: 'Instant answers on custom tailoring, sizing, COD rules, and order delivery across Pakistan.',
+  title: () => tr('Frequently Asked Questions | K. Fabrics Pakistan'),
+  description: () => tr('Find answers about custom fitting, delivery, cash on delivery and exchanges at K. Fabrics.'),
+  ogTitle: () => tr('Frequently Asked Questions | K. Fabrics Pakistan'),
+  ogDescription: () => tr('Find answers about custom fitting, delivery, cash on delivery and exchanges at K. Fabrics.'),
 })
 
 interface FaqItem {
@@ -13,6 +16,7 @@ interface FaqItem {
   category: 'stitching' | 'orders' | 'payment' | 'exchanges'
   question: string
   answer: string
+  more?: { path: string; label: string }
 }
 
 const activeCategory = ref<'all' | 'stitching' | 'orders' | 'payment' | 'exchanges'>('all')
@@ -24,19 +28,20 @@ const faqs: FaqItem[] = [
     id: 'stitching-1',
     category: 'stitching',
     question: 'How does your Bespoke Custom Stitching service work?',
-    answer: 'When purchasing any piece from our collection, you can select standard sizes (XS–XL) or check "Bespoke Custom Fit (+Rs. 300)". This opens our interactive tailor form where you can submit your exact shirt, trouser, shoulder, and sleeve measurements. Our master atelier patterns and stitches your outfit exclusively to your profile.',
+    answer: 'Custom fitting is available only when the product page shows that option. The fitting fee is shown for that item. Available standard sizes are listed on the same page.',
   },
   {
     id: 'stitching-2',
     category: 'stitching',
     question: 'Can I send you my own unstitched fabric from another brand?',
-    answer: 'Yes! Through our Standalone Stitching wizard (/stitching), you can commission our atelier to tailor your own unstitched 2-piece or 3-piece suits. Book online, then wait for the atelier to confirm the address and send your fabric by courier. Rider pickup and studio drop-off are not available through online booking.',
+    answer: 'Check the stitching page for current booking availability. Online booking pauses when verified bank transfer is unavailable. After booking, wait for confirmed courier instructions before sending your fabric or sample garments.',
+    more: { path: '/stitching', label: 'Check stitching availability' },
   },
   {
     id: 'stitching-3',
     category: 'stitching',
     question: 'What if I don\'t know my exact body measurements?',
-    answer: 'You have two easy choices: you can refer to our Size Guide on any product page with instructions on using a measuring tape, or choose "Send Sample Fitting Suit" during stitching checkout. Courier your fitted shirt and trousers with the unstitched fabric after the atelier confirms the address. The team will measure the samples and return them with your finished order.',
+    answer: 'Use the size guide when one is available on the product page. For standalone stitching, a sample fitting option may be offered. Follow the confirmed courier instructions before sending a fitted shirt and trousers.',
   },
   {
     id: 'stitching-4',
@@ -51,6 +56,7 @@ const faqs: FaqItem[] = [
     category: 'orders',
     question: 'What are the delivery charges and transit timelines?',
     answer: 'Checkout shows your delivery charge. The store confirms coverage and timing before dispatch.',
+    more: { path: '/policies/shipping', label: 'Read the delivery policy' },
   },
   {
     id: 'orders-2',
@@ -70,7 +76,7 @@ const faqs: FaqItem[] = [
     id: 'payment-2',
     category: 'payment',
     question: 'How do I pay the advance for custom tailoring?',
-    answer: 'Checkout shows the amount due in advance and the available payment options. The atelier starts cutting after payment is verified.',
+    answer: 'Checkout shows the advance and the available payment options. Tailoring starts only after the advance is verified and the store receives the required fabric and any required sample garments.',
   },
 
   // Exchanges
@@ -79,6 +85,7 @@ const faqs: FaqItem[] = [
     category: 'exchanges',
     question: 'What is your exchange policy if a ready-to-wear size does not fit?',
     answer: 'Submit a return or exchange request for your delivered order in Returns & Exchanges. Keep the item unworn and unwashed with its tags and packaging while the store reviews your request. Do not send it back before receiving verified instructions.',
+    more: { path: '/policies/returns', label: 'Read the returns and exchanges policy' },
   },
   {
     id: 'exchanges-2',
@@ -172,11 +179,14 @@ const toggleFaq = (id: string) => {
         <div
           v-for="item in filteredFaqs"
           :key="item.id"
+          :id="item.id"
           class="py-5"
         >
           <button
             type="button"
             class="w-full flex items-center justify-between text-start focus:outline-none group"
+            :aria-expanded="openItem === item.id"
+            :aria-controls="`answer-${item.id}`"
             @click="toggleFaq(item.id)"
           >
             <span class="font-serif text-base sm:text-lg text-brand-charcoal font-medium group-hover:text-brand-gold transition-colors pe-4">
@@ -195,8 +205,11 @@ const toggleFaq = (id: string) => {
             leave-from-class="opacity-100 translate-y-0 max-h-96"
             leave-to-class="opacity-0 -translate-y-1 max-h-0"
           >
-            <div v-show="openItem === item.id" class="pt-3 text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
+            <div :id="`answer-${item.id}`" v-show="openItem === item.id" class="pt-3 text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
               <p>{{ $tr(item.answer) }}</p>
+              <NuxtLink v-if="item.more" :to="localizedHref(item.more.path)" class="mt-2 inline-block font-semibold underline underline-offset-4">
+                {{ $tr(item.more.label) }}
+              </NuxtLink>
             </div>
           </Transition>
         </div>

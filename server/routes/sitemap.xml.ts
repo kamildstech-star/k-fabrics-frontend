@@ -1,5 +1,7 @@
 import { collectionPath, indexableStaticPaths, productPath, storefrontMediaUrl, storefrontUrl } from '~/utils/seo'
 
+import { localizedLandingPath } from '~/utils/localized-seo'
+
 type SitemapEntry = { loc: string; image?: string }
 type CatalogProduct = {
   slug: string
@@ -62,7 +64,11 @@ export default defineEventHandler(async (event) => {
   }
 
   const routes = [...indexableStaticPaths, '/shop', ...collections]
-  const entries: SitemapEntry[] = [...routes.map(loc => ({ loc })), ...products.values()]
+  const entries: SitemapEntry[] = [
+    ...routes.map(loc => ({ loc })),
+    ...routes.map(loc => localizedLandingPath(loc, 'ur')).filter(loc => loc.startsWith('/ur/')).map(loc => ({ loc })),
+    ...products.values(),
+  ]
   const urls = entries.slice(0, 50_000).map(({ loc, image }) => {
     const imageXml = image ? `<image:image><image:loc>${escapeXml(image)}</image:loc></image:image>` : ''
     return `  <url><loc>${escapeXml(storefrontUrl(siteUrl, loc))}</loc>${imageXml}</url>`

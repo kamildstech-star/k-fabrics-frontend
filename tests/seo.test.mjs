@@ -67,3 +67,21 @@ test('JSON-LD retains data exactly without literal markup characters in script t
   assert.ok(!json.includes('&'))
   assert.deepEqual(JSON.parse(json), dataset)
 })
+
+test('published size variants advertise exact purchasable URLs and prices', () => {
+  const ready = { id: 1, sku: 'ONE-S', size: 'S', color: 'Sand', is_active: true, stock_quantity: 3 }
+  const second = { ...ready, id: 2, sku: 'ONE-M', size: 'M', price_override: 120, stock_quantity: 0 }
+  const schema = productSeo({ ...fixture, variants: [ready, second] }, origin)?.schema
+  assert.equal(schema?.['@type'], 'ProductGroup')
+  assert.equal(schema?.hasVariant?.[1].url, origin + '/products/limited-lawn?variant=2')
+  assert.equal(schema?.hasVariant?.[1].offers.price, '120.00')
+  assert.equal(schema?.hasVariant?.[1].offers.availability, 'https://schema.org/OutOfStock')
+  for (const variant of [
+    { ...second, sku: ready.sku },
+    { ...second, color: 'Blue' },
+    { ...second, size: 'Custom' },
+    { ...second, stock_quantity: undefined },
+  ]) {
+    assert.equal(productSeo({ ...fixture, variants: [ready, variant] }, origin)?.schema['@type'], 'Product')
+  }
+})

@@ -42,12 +42,13 @@ New launch flows should be tested against the matching API and migrations. In st
 
 ### Storefront language
 
-The header's **اردو / EN** switch changes storefront navigation, forms and
-policies on the same URL. Nuxt uses the site-wide `kf_language` preference cookie
-to select the language on the first render. English is the default. If an
-external cache is configured, it must respect `Vary: Cookie` for storefront HTML.
-Canonical URLs are shared between languages; this is a language preference,
-not a separately indexed Urdu storefront.
+The header’s **اردو / EN** switch links between the English and Urdu versions
+of Shop, Stitching and FAQs. Their public URLs are crawlable without cookies:
+`/shop`, `/stitching`, `/faq` and their `/ur` counterparts. These pages have
+self-canonicals and reciprocal language alternates; the sitemap lists both
+versions of populated collections. Other pages still use the `kf_language`
+preference cookie and are not separate Urdu search listings. If an external
+cache is configured, it must respect `Vary: Cookie` for storefront HTML.
 
 Storefront translations live in `i18n/ur.json`. Add Urdu text for new UI copy
 and keep named placeholders intact. Catalog names, descriptions, user-entered
@@ -67,3 +68,10 @@ cart line identifiers/quantities only, not contact details, measurements,
 reference images, or the tracking code. Recovery is not available in a
 different browser session; use the store's verified support channel when it
 cannot be confirmed.
+
+### Search checks before release
+
+- On the canonical deployment, open `/robots.txt` and `/sitemap.xml`. Check that the URLs use the real host and that a product, a populated category and its Urdu alternate return 200. Compare page source without cookies; do not judge SSR from hydrated markup alone.
+- Use Search Console (URL Inspection and Sitemaps) and Rich Results Test on production URLs after deployment. For ChatGPT Search discovery, verify public HTML and images are not blocked for OAI-SearchBot by robots or CDN rules. Crawler access does not guarantee search or AI placement.
+- Standard size variants with one colour, real product photos, valid prices, unique SKUs and known stock can use ProductGroup markup. Follow a `?variant=` URL to check that it selects the advertised size and displays its actual price/stock. Do not mark up custom fitting as a ready-to-wear offer. Multi-colour ProductGroup markup should wait for verified variant-specific photos.
+- Confirm business support, shipping fees and return rules in the live operation before making public guarantees or adding merchant-policy markup. Put actual fabric, measurements, care and original images on product pages.

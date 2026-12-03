@@ -4,7 +4,10 @@ import CatalogFilters from '~/components/CatalogFilters.vue'
 import type { LocationQueryRaw } from 'vue-router'
 import { catalogSort, defaultCatalogSort, normalizeDiscoverySearch, normalizedFacet } from '~/utils/discovery'
 import type { FacetOption, FilterGroup, FilterKey, ProductFacets } from '~/utils/discovery'
-import { collectionPath, storefrontUrl, upstreamHttpStatus } from '~/utils/seo'
+import { localizedLandingPath } from '~/utils/localized-seo'
+import { collectionPath, landingSeoLinks, storefrontUrl, upstreamHttpStatus } from '~/utils/seo'
+
+definePageMeta({ alias: '/ur/shop' })
 
 type CatalogProduct = InstanceType<typeof ProductCard>['$props']['product']
 type CatalogCategory = { name: string; slug: string; children?: CatalogCategory[] }
@@ -12,7 +15,7 @@ type CatalogResults = { data: CatalogProduct[]; meta: { current_page: number; la
 
 const { public: { apiBase, siteUrl } } = useRuntimeConfig()
 const route = useRoute()
-const { $tr: tr } = useNuxtApp()
+const { $tr: tr, $storefrontLanguage: { language } } = useNuxtApp()
 const router = useRouter()
 const mobileFilterOpen = ref(false)
 const closeFilters = () => { mobileFilterOpen.value = false }
@@ -115,9 +118,13 @@ const shopStatus = computed<200 | 400 | 404 | 503>(() => {
 const keepIndexed = computed(() => shopStatus.value === 200 && !catalog.pending.value
   && validCatalog.value && products.value.length > 0 && !search.value && !adHocFilters.value
   && sort.value === defaultCatalogSort(''))
-const canonical = computed(() => keepIndexed.value
-  ? storefrontUrl(siteUrl, collectionPath(selected.value.category, page.value))
+const canonicalPath = computed(() => keepIndexed.value
+  ? localizedLandingPath(collectionPath(selected.value.category, page.value), language.value)
   : undefined)
+const canonical = computed(() => canonicalPath.value ? storefrontUrl(siteUrl, canonicalPath.value) : undefined)
+const collectionDescription = computed(() => selected.value.category
+  ? tr('Browse {collection} ready-to-wear outfits. Check each garment for fabric, sizing and current stock.', { collection: pageTitle.value })
+  : tr('Browse women’s ready-to-wear outfits. Check each garment for fabric, sizing and current stock.'))
 if (import.meta.server && shopStatus.value !== 200) {
   setResponseStatus(shopStatus.value)
   useResponseHeader('Cache-Control').value = 'no-store'
@@ -127,10 +134,10 @@ useSeoMeta({
   title,
   ogTitle: title,
   ogUrl: canonical,
-  description: 'Browse ready-to-wear fabrics and discover your preferred sizes, colors, and collections.',
+  description: collectionDescription,
   robots: () => keepIndexed.value || shopStatus.value === 503 ? undefined : 'noindex, follow',
 })
-useHead(() => canonical.value ? { link: [{ rel: 'canonical', href: canonical.value }] } : {})
+useHead(() => canonicalPath.value ? { link: landingSeoLinks(siteUrl, canonicalPath.value) } : {})
 
 function patchQuery(changes: Record<string, string>, resetPage = true) {
   const next: LocationQueryRaw = { ...route.query }
@@ -152,7 +159,7 @@ function pageLocation(value: number) {
     sort: sort.value === defaultCatalogSort(search.value) ? '' : sort.value,
     page: value > 1 ? String(value) : '',
   }).filter(([, value]) => value))
-  return { path: '/shop', query }
+  return { path: localizedLandingPath('/shop', language.value), query }
 }
 const changePage = (value: number) => void router.push(pageLocation(value))
 const changePrice = (min: string, max: string) => { void patchQuery({ min_price: min, max_price: max }); closeFilters() }
@@ -166,11 +173,12 @@ const retryFacets = () => { void facetData.refresh(); if (categoryData.error.val
     <div class="border-b border-brand-border bg-brand-cream/50">
       <header class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 space-y-4">
         <nav :aria-label="$tr('Breadcrumb')" class="flex items-center flex-wrap gap-2 text-xs text-brand-muted">
-          <NuxtLink to="/">{{ $tr("Home") }}</NuxtLink><span aria-hidden="true">/</span><NuxtLink to="/shop" aria-current="page">{{ $tr("Shop") }}</NuxtLink>
+          <NuxtLink to="/">{{ $tr("Home") }}</NuxtLink><span aria-hidden="true">/</span><NuxtLink :to="localizedLandingPath('/shop', language)" aria-current="page">{{ $tr("Shop") }}</NuxtLink>
         </nav>
         <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
           <div class="min-w-0">
             <h1 class="font-serif text-3xl sm:text-4xl font-bold break-words">{{ pageTitle }}</h1>
+            <p v-if="!search" class="mt-2 text-sm text-brand-muted">{{ collectionDescription }}</p>
             <p class="mt-1 text-sm" role="status">
               <template v-if="catalog.pending.value">{{ $tr("Loading products…") }}</template>
               <template v-else-if="!catalogFailed">{{ meta.total }} {{ meta.total === 1 ? $tr("product") : $tr("products") }}</template>
