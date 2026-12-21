@@ -24,13 +24,13 @@ const faqs: FaqItem[] = [
     id: 'stitching-1',
     category: 'stitching',
     question: 'How does your Bespoke Custom Stitching service work?',
-    answer: 'When purchasing any piece from our collection, you can select standard sizes (XS–XL) or check "Bespoke Custom Fit (+Rs. 300)". This opens our interactive tailor form where you can submit your exact shirt, trouser, shoulder, and sleeve measurements. Our master atelier patterns and stitches your outfit exclusively to your profile.',
+    answer: 'Choose a standard size, or custom fit on our own suits and submit your shirt, trouser, shoulder and sleeve measurements. Custom fit stitching takes 7–10 working days after your advance payment is verified, then normal delivery time applies.',
   },
   {
     id: 'stitching-2',
     category: 'stitching',
     question: 'Can I send you my own unstitched fabric from another brand?',
-    answer: 'Yes! Through our Standalone Stitching wizard (/stitching), you can commission our atelier to tailor your own unstitched 2-piece or 3-piece suits. Book online, then wait for the atelier to confirm the address and send your fabric by courier. Rider pickup and studio drop-off are not available through online booking.',
+    answer: 'Not at launch. We currently offer ready-to-wear suits and custom fit on our own products only, so we can keep quality and timelines under control.',
   },
   {
     id: 'stitching-3',
@@ -50,7 +50,7 @@ const faqs: FaqItem[] = [
     id: 'orders-1',
     category: 'orders',
     question: 'What are the delivery charges and transit timelines?',
-    answer: 'Checkout shows your delivery charge. The store confirms coverage and timing before dispatch.',
+    answer: 'We dispatch from Faisalabad to selected major cities in Pakistan. Delivery is a flat Rs. 300 on every order. Ready-to-wear dispatch takes 1–3 working days and delivery 2–5 days after dispatch. Delivery availability for your city is confirmed at checkout.',
   },
   {
     id: 'orders-2',
@@ -64,13 +64,13 @@ const faqs: FaqItem[] = [
     id: 'payment-1',
     category: 'payment',
     question: 'Do you offer Cash on Delivery (COD)?',
-    answer: 'Available payment options are shown at checkout. Cash on Delivery orders are confirmed before dispatch.',
+    answer: 'Ready-to-wear orders are full cash on delivery. Custom fit orders take a 30% advance before cutting, with the remaining 70% cash on delivery.',
   },
   {
     id: 'payment-2',
     category: 'payment',
     question: 'How do I pay the advance for custom tailoring?',
-    answer: 'Checkout shows the amount due in advance and the available payment options. The atelier starts cutting after payment is verified.',
+    answer: 'Pay the 30% advance to the JazzCash, Easypaisa or bank details shown at checkout, then submit your payment screenshot and transaction ID. We verify the payment against our account records — the screenshot alone is not proof — and stitching starts only after verification.',
   },
 
   // Exchanges
@@ -78,13 +78,13 @@ const faqs: FaqItem[] = [
     id: 'exchanges-1',
     category: 'exchanges',
     question: 'What is your exchange policy if a ready-to-wear size does not fit?',
-    answer: 'Submit a return or exchange request for your delivered order in Returns & Exchanges. Keep the item unworn and unwashed with its tags and packaging while the store reviews your request. Do not send it back before receiving verified instructions.',
+    answer: 'You may request a return or exchange within 7 days of delivery, provided the item is unused, unwashed and has its original tags. We offer an exchange first; if a suitable exchange is not available, we refund you within 5–7 working days after we receive and check the item. For size or preference exchanges, return courier charges are paid by you; for wrong or defective items, we pay them.',
   },
   {
     id: 'exchanges-2',
     category: 'exchanges',
     question: 'What happens if my custom stitched suit needs minor adjustments?',
-    answer: 'If a custom garment differs from the agreed measurements or arrives with a problem, describe the issue in a request. Staff will review the original tailoring instructions and available options.',
+    answer: 'Custom fit suits cannot be returned for change of mind. If the stitching does not match the measurements you provided, or there is a defect, we alter it free of charge; if alteration cannot fix it, we remake the suit or refund you. If the measurements you provided were incorrect, alteration and courier charges are paid by you.',
   },
 ]
 

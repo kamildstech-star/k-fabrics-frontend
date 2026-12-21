@@ -15,7 +15,9 @@ const props = defineProps<{
     sale_price?: number | null
     is_featured?: boolean
     primary_image?: string
+    primary_image_alt_text?: string | null
     hover_image?: string
+    hover_image_alt_text?: string | null
     variants?: ProductVariant[]
   }
 }>()
@@ -70,7 +72,7 @@ const quickAddSize = (size: string) => {
         <ProductImage
           v-if="product.primary_image"
           :src="product.primary_image"
-          alt=""
+          :alt="product.primary_image_alt_text || product.name"
           class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-in-out"
           :width="480"
           :height="640"
@@ -84,7 +86,7 @@ const quickAddSize = (size: string) => {
         <ProductImage
           v-if="product.hover_image && product.hover_image !== product.primary_image"
           :src="product.hover_image"
-          alt=""
+          :alt="product.hover_image_alt_text || product.name"
           class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out"
           :width="480"
           :height="640"

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 
+useSeoMeta({ title: 'Create account | K. Fabrics Studio', robots: 'noindex, nofollow' })
 const auth = useAuthStore()
 const router = useRouter()
 

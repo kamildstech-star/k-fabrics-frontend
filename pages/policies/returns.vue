@@ -113,12 +113,16 @@ async function submit() {
 
       <section class="space-y-2" aria-labelledby="ready-to-wear-policy">
         <h2 id="ready-to-wear-policy" class="font-serif text-xl font-semibold">{{ $tr("Ready-to-wear") }}</h2>
-        <p>{{ $tr("If you need a different size or want to request a return, keep the garment unworn and unwashed and retain its labels and packaging while the store reviews your request. An exchange depends on the item’s condition and replacement availability.") }}</p>
+        <p>{{ $tr("You may request a return or exchange within 7 days of delivery, provided the item is unused, unwashed, and has its original tags attached.") }}</p>
+        <p>{{ $tr("We offer an exchange first; if a suitable exchange is not available, we will refund you. If we sent the wrong item, or the item is defective, we pay the return courier charges. If you are exchanging for size or preference, return courier charges are paid by you.") }}</p>
       </section>
 
       <section class="space-y-2" aria-labelledby="custom-order-policy">
         <h2 id="custom-order-policy" class="font-serif text-xl font-semibold">{{ $tr("Custom fitting and stitching") }}</h2>
-        <p>{{ $tr("Custom garments are made to your order. If a garment differs from the agreed measurements, arrives damaged, or is not what you ordered, describe the issue so staff can check the original tailoring instructions and review the options.") }}</p>
+        <p>{{ $tr("Because custom-fit suits are made to your measurements, they cannot be returned for change of mind.") }}</p>
+        <p>{{ $tr("If the stitching does not match the measurements you provided, or there is a defect, we will alter it free of charge. If alteration cannot fix it, we will remake the suit or refund you. If the measurements you provided were incorrect, alteration and courier charges will be paid by you.") }}</p>
+        <p>{{ $tr("If you cancel before cutting begins, your advance is refunded in full. If you cancel after cutting has begun, the advance is not refundable.") }}</p>
+        <p>{{ $tr("Approved refunds are sent by JazzCash, Easypaisa, or bank transfer within 5–7 working days after we receive and check the returned item.") }}</p>
       </section>
 
       <section class="space-y-2" aria-labelledby="prepare-return-policy">
@@ -195,8 +199,9 @@ async function submit() {
       <section class="space-y-2" aria-labelledby="returns-support">
         <h2 id="returns-support" class="font-serif text-xl font-semibold">{{ $tr("If you cannot use the form") }}</h2>
         <p>{{ $tr("Use the verified support details provided with your order. Do not send your private tracking code to a support contact.") }}</p>
+        <p>{{ $tr("WhatsApp: +92 329 4281571 (Monday to Saturday, 10am to 8pm). Studio: K. Fabrics Studio, Faisalabad — visits by appointment only; message us on WhatsApp to arrange a return and we will share the studio address with you.") }}</p>
+        <a v-if="chatUrl" :href="chatUrl" target="_blank" rel="noopener noreferrer" class="inline-block underline me-4">{{ $tr("WhatsApp support") }}</a>
         <a v-if="emailHref" :href="emailHref" class="inline-block underline">{{ $tr("Email support") }}</a>
-        <a v-else-if="chatUrl" :href="chatUrl" target="_blank" rel="noopener noreferrer" class="inline-block underline">{{ $tr("WhatsApp support") }}</a>
       </section>
     </article>
   </div>

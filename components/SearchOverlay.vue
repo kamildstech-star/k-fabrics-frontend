@@ -14,6 +14,7 @@ interface SuggestedProduct {
   base_price: number
   sale_price: number | null
   primary_image: string | null
+  primary_image_alt_text?: string | null
 }
 
 const { public: { apiBase } } = useRuntimeConfig()
@@ -130,7 +131,7 @@ onBeforeUnmount(stopSearch)
                 <ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                   <li v-for="item in results" :key="item.id" class="min-w-0">
                     <NuxtLink :to="`/products/${encodeURIComponent(item.slug)}`" class="flex items-center gap-3 min-w-0 border border-brand-border bg-brand-cream/30 p-2 hover:border-brand-charcoal" @click="close">
-                      <img v-if="item.primary_image" :src="item.primary_image" alt="" loading="lazy" width="48" height="60" class="w-12 h-[60px] object-cover shrink-0">
+                      <img v-if="item.primary_image" :src="item.primary_image" :alt="item.primary_image_alt_text || item.name" loading="lazy" width="48" height="60" class="w-12 h-[60px] object-cover shrink-0">
                       <span class="min-w-0">
                         <span class="block break-words font-semibold">{{ item.name }}</span>
                         <span class="block text-sm">{{ formatPrice(item.sale_price ?? item.base_price) }}</span>

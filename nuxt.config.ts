@@ -22,8 +22,9 @@ export default defineNuxtConfig({
     public: {
       apiBase: 'http://localhost:8000/api/v1',
       siteUrl: 'https://kfabrics.com',
-      supportEmail: '',
-      supportWhatsapp: '',
+      supportEmail: 'kamalshehzad857766@gmail.com',
+      supportWhatsapp: '+92 329 4281571',
+      instagramUrl: 'https://www.instagram.com/kfabrics.pk',
       heroImage: '',
     },
   },
@@ -36,13 +37,13 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: 'K. Fabrics | Minimalist Luxury Ladies Clothing & Custom Fitting',
+      title: 'K. Fabrics Studio | Ladies Suits & Custom Fit in Pakistan',
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
         {
           name: 'description',
-          content: 'Timeless Silhouettes, Tailored to You. Luxury Ready-to-Wear Ladies Pret and Standalone Custom Tailoring across Pakistan.',
+          content: 'Ready-to-wear ladies suits and custom fit from K. Fabrics Studio, Faisalabad. Flat Rs. 300 delivery to selected major cities in Pakistan, cash on delivery available.',
         },
       ],
       link: [

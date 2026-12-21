@@ -5,6 +5,7 @@ import { useCartStore } from '~/stores/cart'
 definePageMeta({
   middleware: 'auth',
 })
+useSeoMeta({ title: 'Your account | K. Fabrics Studio', robots: 'noindex, nofollow' })
 
 const auth = useAuthStore()
 const cart = useCartStore()
@@ -242,7 +243,7 @@ const addressForm = reactive({
   recipient_name: '',
   phone: '',
   address: '',
-  city: 'Lahore',
+  city: '',
   is_default: false,
 })
 
@@ -265,7 +266,7 @@ const openNewAddressModal = () => {
   addressForm.recipient_name = auth.user?.name || ''
   addressForm.phone = auth.user?.phone || ''
   addressForm.address = ''
-  addressForm.city = 'Lahore'
+  addressForm.city = ''
   addressForm.is_default = addresses.value.length === 0
   addressFormError.value = ''
   addressModalOpen.value = true

@@ -468,7 +468,7 @@ onBeforeUnmount(() => {
           <p><strong>{{ pendingOrder.next_payment_type === 'advance' ? $tr("Advance to send now") : $tr("Amount to send now") }}: {{ formatPrice(pendingOrder.next_payment_amount) }}</strong></p>
           <p dir="auto" class="whitespace-pre-wrap break-words">{{ pendingOrder.payment_instructions }}</p>
           <p>{{ $tr("Use your order number as the payment reference if your bank allows it.") }}</p>
-          <p v-if="pendingOrder.next_payment_type === 'advance'">{{ $tr("The store must verify the advance before tailoring begins. Before sending the balance, check order tracking and confirm the amount with the store. Use the same verified bank transfer method and order reference. The balance must be paid before dispatch.") }}</p>
+          <p v-if="pendingOrder.next_payment_type === 'advance'">{{ $tr("Send your payment screenshot and transaction ID after paying the advance. We verify the payment against our account records before stitching begins. The remaining balance is cash on delivery.") }}</p>
         </div>
         <p v-else-if="!orderInactive && !paymentSettled && Number(pendingOrder.total_amount) > 0 && pendingOrder.payment_method === 'bank_transfer'">{{ $tr("Verified transfer instructions are unavailable. Contact the store about this order before sending payment.") }}</p>
         <p v-else-if="!orderInactive && !paymentSettled && pendingOrder.payment_method === 'cod' && Number(pendingOrder.advance_due) === 0">{{ $tr("Cash on delivery. The store may contact you to confirm your order before dispatch.") }}</p>
@@ -517,7 +517,7 @@ onBeforeUnmount(() => {
                   <dt>{{ $tr("Advance after placing") }}</dt><dd class="font-semibold">{{ formatPrice(quote.advance_due) }}</dd>
                 </div>
                 <div v-if="quote.requires_deposit" class="flex flex-wrap justify-between gap-x-4 gap-y-1">
-                  <dt>{{ $tr("Balance before dispatch") }}</dt><dd class="font-semibold">{{ formatPrice(quote.balance_due) }}</dd>
+                  <dt>{{ $tr("Balance on delivery") }}</dt><dd class="font-semibold">{{ formatPrice(quote.balance_due) }}</dd>
                 </div>
               </dl>
               <p v-else class="text-sm">{{ quoteError ? $tr("Order total unavailable") : $tr("Checking your order total…") }}</p>
@@ -555,7 +555,7 @@ onBeforeUnmount(() => {
               <span>{{ $tr(option.label) }}</span>
             </label>
             <p v-if="quote && !quote.payment_options.length" role="alert" class="border border-brand-border bg-brand-cream p-4">{{ $tr(quote.checkout_block_reason || "No payment method is available for this bag.") }}</p>
-            <p v-else-if="quote?.requires_deposit" class="text-sm bg-brand-cream border border-brand-border p-4">{{ $tr("For this tailoring order, both payments are by bank transfer. You’ll see the verified instructions after placing the order. The store verifies the advance before starting work, and the balance must be paid before dispatch.") }}</p>
+            <p v-else-if="quote?.requires_deposit" class="text-sm bg-brand-cream border border-brand-border p-4">{{ $tr("Custom fit orders take a 30% advance by JazzCash, Easypaisa or bank transfer. After placing the order, pay the advance and submit your payment screenshot and transaction ID; stitching starts only after we verify it. The remaining 70% is cash on delivery.") }}</p>
           </fieldset>
 
           <section v-if="requiresOtp" aria-labelledby="otp-heading" class="border border-brand-border bg-brand-cream p-4 space-y-3">
@@ -608,11 +608,11 @@ onBeforeUnmount(() => {
           </div>
           <dl v-if="quote" class="space-y-2 border-t border-brand-border pt-3">
             <div class="flex justify-between"><dt>{{ $tr("Subtotal") }}</dt><dd>{{ formatPrice(quote.subtotal) }}</dd></div>
-            <div class="flex justify-between"><dt>{{ $tr("Shipping") }}</dt><dd>{{ Number(quote.shipping_fee) === 0 ? $tr("Free") : formatPrice(quote.shipping_fee) }}</dd></div>
+            <div class="flex justify-between"><dt>{{ $tr("Shipping") }}</dt><dd>{{ formatPrice(quote.shipping_fee) }}</dd></div>
             <div v-if="Number(quote.discount_amount) > 0" class="flex justify-between"><dt>{{ $tr("Discount") }}</dt><dd>−{{ formatPrice(quote.discount_amount) }}</dd></div>
             <div class="flex justify-between font-bold text-lg"><dt>{{ $tr("Total") }}</dt><dd>{{ formatPrice(quote.total_amount) }}</dd></div>
             <div v-if="quote.requires_deposit" class="flex flex-wrap justify-between gap-x-4 gap-y-1"><dt>{{ $tr("Advance after placing") }}</dt><dd class="font-semibold">{{ formatPrice(quote.advance_due) }}</dd></div>
-            <div v-if="quote.requires_deposit" class="flex flex-wrap justify-between gap-x-4 gap-y-1"><dt>{{ $tr("Balance before dispatch") }}</dt><dd class="font-semibold">{{ formatPrice(quote.balance_due) }}</dd></div>
+            <div v-if="quote.requires_deposit" class="flex flex-wrap justify-between gap-x-4 gap-y-1"><dt>{{ $tr("Balance on delivery") }}</dt><dd class="font-semibold">{{ formatPrice(quote.balance_due) }}</dd></div>
           </dl>
           <div v-if="retryWithSameDetails && recoveryMarker" class="space-y-2">
             <button type="button" class="outline-action" :disabled="submitting || recoveryBusy" @click="checkPreviousAttempt()">{{ $tr("Check your previous checkout") }}</button>

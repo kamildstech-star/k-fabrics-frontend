@@ -3,6 +3,7 @@ import { useWishlistStore } from '~/stores/wishlist'
 import { useCartStore } from '~/stores/cart'
 import ProductCard from '~/components/ProductCard.vue'
 
+useSeoMeta({ title: 'Wishlist | K. Fabrics Studio', robots: 'noindex, nofollow' })
 const wishlist = useWishlistStore()
 const cart = useCartStore()
 

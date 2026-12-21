@@ -32,27 +32,26 @@ useSeoMeta({
           {{ $tr("Shipping & Delivery Policy") }}
         </h1>
         <p class="text-xs text-brand-muted mt-2">
-          {{ $tr("Delivery availability and timing depend on your address.") }}
+          {{ $tr("We dispatch orders from Faisalabad and currently deliver to selected major cities in Pakistan. Delivery availability for your city is confirmed at checkout.") }}
         </p>
       </div>
 
       <div class="space-y-10 text-xs sm:text-sm text-brand-charcoal font-light leading-relaxed">
-        <!-- 1. Rates & Free Shipping -->
+        <!-- 1. Rates -->
         <section class="space-y-3">
           <h2 class="font-serif text-lg sm:text-xl font-semibold text-brand-charcoal flex items-center space-x-2 rtl:space-x-reverse">
             <span class="text-brand-gold font-mono text-sm">01.</span>
-            <span>{{ $tr("Delivery Rates & Free Shipping") }}</span>
+            <span>{{ $tr("Delivery Charges") }}</span>
           </h2>
           <p v-if="deliveryStatus === 'pending'" role="status">{{ $tr("Checking delivery coverage…") }}</p>
           <div v-if="delivery" class="space-y-2">
-            <p v-if="delivery.free_shipping_at > 0">{{ $tr("Standard delivery is {fee}. Delivery is free when the subtotal before discounts reaches {threshold}.", { fee: formatPrice(delivery.standard_fee), threshold: formatPrice(delivery.free_shipping_at) }) }}</p>
-            <p v-else>{{ $tr("See the final delivery charge at checkout.") }}</p>
+            <p>{{ $tr("Delivery is a flat {fee} on every order.", { fee: formatPrice(delivery.standard_fee) }) }}</p>
             <p v-if="delivery.coverage_mode === 'verified_list' && delivery.cities.length">
               <strong>{{ $tr("Supported delivery cities:") }}</strong> {{ delivery.cities.map(city => city.label).join(', ') }}
             </p>
           </div>
           <p v-else-if="deliveryStatus === 'error'">
-            {{ $tr("See the final delivery charge at checkout.") }}
+            {{ $tr("Delivery is a flat Rs. 300 on every order.") }}
             <button type="button" class="underline ms-2" @click="refreshDelivery()">{{ $tr("Try again") }}</button>
           </p>
         </section>
@@ -61,8 +60,8 @@ useSeoMeta({
           <h2 class="font-serif text-lg sm:text-xl font-semibold text-brand-charcoal flex items-center gap-2">
             <span class="text-brand-gold font-mono text-sm">02.</span>{{ $tr("Dispatch & Transit Timelines") }}
           </h2>
-          <p>{{ $tr("The store confirms address coverage and the delivery estimate before dispatch.") }}</p>
-          <p>{{ $tr("Tailoring timing also depends on receipt of the required sample or fabric and verification of the advance.") }}</p>
+          <p>{{ $tr("Ready-to-wear orders are dispatched in 1–3 working days. Delivery takes 2–5 days after dispatch. Delivery times are estimates and may vary due to courier delays, public holidays, or weather conditions.") }}</p>
+          <p>{{ $tr("Custom fit stitching takes 7–10 working days after your advance payment is verified. Your order is then dispatched, and normal delivery time applies.") }}</p>
         </section>
 
         <!-- 3. Logistics Partners & Tracking -->
@@ -72,7 +71,7 @@ useSeoMeta({
             <span>{{ $tr("Courier and Order Tracking") }}</span>
           </h2>
           <p>
-            {{ $tr("The courier name and tracking number appear after staff have recorded the dispatch details.") }}
+            {{ $tr("We will share your tracking details once your order is dispatched.") }}
           </p>
           <p>
             {{ $tr("Use your order number and private tracking code to view the latest available order status on the") }}
@@ -87,8 +86,8 @@ useSeoMeta({
             <span>{{ $tr("Cash on Delivery (COD) Rules") }}</span>
           </h2>
           <ul class="list-disc ps-5 space-y-1.5 text-brand-muted">
-            <li><strong class="text-brand-charcoal font-medium">{{ $tr("Standard Pret:") }}</strong> {{ $tr("Cash on Delivery is available when shown at checkout and requires order confirmation.") }}</li>
-            <li><strong class="text-brand-charcoal font-medium">{{ $tr("Custom Tailored Orders:") }}</strong> {{ $tr("Checkout shows the required advance and available payment options. Cutting begins only once the advance has been verified.") }}</li>
+            <li><strong class="text-brand-charcoal font-medium">{{ $tr("Ready-to-wear:") }}</strong> {{ $tr("Pay the full amount in cash when your order is delivered (Cash on Delivery).") }}</li>
+            <li><strong class="text-brand-charcoal font-medium">{{ $tr("Custom fit:") }}</strong> {{ $tr("Pay a 30% advance to the JazzCash, Easypaisa, or bank account details shown at checkout, submit your payment screenshot and transaction ID, and we verify the payment before stitching starts. Pay the remaining 70% in cash on delivery.") }}</li>
             <li>{{ $tr("Please have exact cash ready at the time of rider arrival to ensure a smooth handover.") }}</li>
           </ul>
         </section>

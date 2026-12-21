@@ -1,9 +1,9 @@
 <script setup lang="ts">
 useSeoMeta({
   title: 'Our Craft & Heritage | K. Fabrics Pakistan',
-  description: 'Discover the story of K. Fabrics — rooted in Faisalabad, Pakistan. Master tailoring craftsmanship, pure unadulterated fabrics, and bespoke atelier fitting for the modern woman.',
+  description: 'K. Fabrics Studio in Faisalabad: ready-to-wear ladies suits and custom fit, delivered to selected major cities in Pakistan.',
   ogTitle: 'Our Craft & Heritage | K. Fabrics Minimalist Luxury',
-  ogDescription: 'From pure organic lawn to bespoke tailor ateliers in Pakistan. Discover our heritage of slow fashion and master craftsmanship.',
+  ogDescription: 'Ready-to-wear ladies suits and custom fit from K. Fabrics Studio, Faisalabad — visits by appointment.',
   ogImage: 'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1200&q=80',
   twitterCard: 'summary_large_image',
 })
@@ -29,7 +29,7 @@ useSeoMeta({
         {{ $tr("Pure Textures. Tailored Mastery. Timeless Silhouettes.") }}
       </h1>
       <p class="mt-6 text-xs sm:text-sm text-brand-muted max-w-2xl mx-auto leading-relaxed font-light">
-        {{ $tr("Born in the textile heart of Pakistan, K. Fabrics was founded on an unapologetic standard: never compromise on the purity of the weave, and treat every stitched garment as an individual bespoke commission.") }}
+        {{ $tr("K. Fabrics Studio is based in Faisalabad, in the textile heart of Pakistan. We make ready-to-wear ladies suits and custom-fit pieces to your measurements, and dispatch to selected major cities.") }}
       </p>
     </section>
 
@@ -55,19 +55,19 @@ useSeoMeta({
             {{ $tr("Weaving with Zero Synthetic Fillers") }}
           </h2>
           <p class="text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
-            {{ $tr("In an era dominated by rapid synthetic blends and disposable fast-fashion polyester, K. Fabrics takes a defiant stance. Our combed organic lawn is spun from premium long-staple cotton, breathing effortlessly through Pakistan’s sweltering summers.") }}
+            {{ $tr("Each product page states the fabric and pieces included, so you know exactly what you are ordering before you pay.") }}
           </p>
           <p class="text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
-            {{ $tr("From our weighted raw silk co-ords with hand-dyed earthy undertones to our featherlight festive chiffons, each textile is rigorously tested for drape, washability, and colorfastness before reaching the cutting room.") }}
+            {{ $tr("Ready-to-wear orders are dispatched in 1–3 working days and delivered in 2–5 days. Custom fit stitching takes 7–10 working days after your advance payment is verified.") }}
           </p>
           <div class="pt-4 border-t border-brand-border grid grid-cols-2 gap-4">
             <div>
-              <p class="font-serif text-2xl text-brand-charcoal font-bold">100%</p>
-              <p class="text-[11px] uppercase tracking-wider text-brand-muted">{{ $tr("Pure Natural Fibers") }}</p>
+              <p class="font-serif text-2xl text-brand-charcoal font-bold">Rs. 300</p>
+              <p class="text-[11px] uppercase tracking-wider text-brand-muted">{{ $tr("Flat delivery, every order") }}</p>
             </div>
             <div>
-              <p class="font-serif text-2xl text-brand-charcoal font-bold">AATCC</p>
-              <p class="text-[11px] uppercase tracking-wider text-brand-muted">{{ $tr("Colorfast Certified") }}</p>
+              <p class="font-serif text-2xl text-brand-charcoal font-bold">7–10</p>
+              <p class="text-[11px] uppercase tracking-wider text-brand-muted">{{ $tr("Working days for custom fit") }}</p>
             </div>
           </div>
         </div>
@@ -88,7 +88,7 @@ useSeoMeta({
             {{ $tr("No two women possess the same silhouette, yet mass-produced off-the-rack sizing forces compromise. At K. Fabrics, our master tailors (*Ustaads*) bridge centuries of eastern dressmaking tradition with modern minimalist design.") }}
           </p>
           <p class="text-xs sm:text-sm text-brand-muted leading-relaxed font-light">
-            {{ $tr("Whether selecting standard Pret or entering your bespoke measurements for a modest +Rs. 300 surcharge, every seam is reinforced with double French stitching, matched thread counts, and organza hem inlays.") }}
+            {{ $tr("Choose a standard size, or custom fit with your own measurements. Custom fit orders start with a 30% advance; cutting begins only after we verify your payment, and the remaining 70% is cash on delivery.") }}
           </p>
           <div class="pt-2">
             <NuxtLink

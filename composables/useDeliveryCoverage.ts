@@ -2,7 +2,7 @@ export interface DeliveryCoverage {
   coverage_mode: 'manual' | 'verified_list'
   cities: Array<{ id: string; label: string }>
   standard_fee: number
-  free_shipping_at: number
+  free_shipping_at: number | null
 }
 
 export function useDeliveryCoverage() {

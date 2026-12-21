@@ -3,6 +3,13 @@ import ProductCard from '~/components/ProductCard.vue'
 
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase || 'http://localhost:8000/api/v1'
+useSeoMeta({
+  title: 'K. Fabrics Studio | Ladies Suits & Custom Fit in Pakistan',
+  description: 'Ready-to-wear ladies suits and custom fit from K. Fabrics Studio, Faisalabad. Flat Rs. 300 delivery to selected major cities in Pakistan, cash on delivery available.',
+  ogTitle: 'K. Fabrics Studio | Ladies Suits & Custom Fit',
+  ogDescription: 'Ready-to-wear and custom-fit ladies suits, dispatched from Faisalabad to selected major cities in Pakistan.',
+  ogType: 'website',
+})
 const heroImage = config.public.heroImage || 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2000&q=85'
 
 // Fetch featured products from Laravel REST API
@@ -45,7 +52,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
       <!-- High-Fashion Editorial Background Image with Subtle Parallax / Fill -->
       <ProductImage
         :src="heroImage"
-        alt=""
+        :alt="$tr('K. Fabrics Studio ladies suit collection')"
         :width="1600" :height="1000" sizes="100vw" loading="eager" fetchpriority="high"
         class="absolute inset-0 w-full h-full object-cover object-[center_35%] scale-105"
       />
@@ -102,7 +109,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
         >
           <ProductImage
             :src="cat.image_url || getCategoryFallbackImage(cat.slug, idx)"
-            alt=""
+            :alt="$tr(cat.name)"
             :width="600" :height="800" sizes="sm:90vw md:30vw"
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
           />
@@ -200,7 +207,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
         <div class="relative aspect-square sm:aspect-[4/3] overflow-hidden border border-brand-border">
           <ProductImage
             src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1000&q=80"
-            alt=""
+            :alt="$tr('Custom fit tailoring at K. Fabrics Studio')"
             :width="800" :height="650" sizes="sm:90vw md:45vw"
             class="w-full h-full object-cover"
           />
@@ -219,7 +226,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </svg>
           </div>
           <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Cash on delivery") }}</h3>
-          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Cash on delivery available across all cities and towns in Pakistan.") }}</p>
+          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Cash on delivery for ready-to-wear, dispatched from Faisalabad to selected major cities. Flat Rs. 300 delivery on every order.") }}</p>
         </div>
 
         <!-- Block 2: Custom Fitting -->
@@ -252,7 +259,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </svg>
           </div>
           <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Stylist Assistance") }}</h3>
-          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Live WhatsApp styling advice, measurement help & updates.") }}</p>
+          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("WhatsApp support Monday to Saturday, 10am to 8pm: +92 329 4281571.") }}</p>
         </div>
       </div>
     </section>

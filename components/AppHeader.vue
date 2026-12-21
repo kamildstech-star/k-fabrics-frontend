@@ -31,7 +31,7 @@ const chatUrl = computed(() => whatsapp())
   <header class="sticky top-0 z-40 bg-brand-white border-b border-brand-border">
     <!-- Top Announcement Bar -->
     <div class="bg-brand-charcoal text-white text-[11px] py-2 px-4 text-center text-center tracking-wider font-light flex items-center justify-center">
-      <span>{{ $tr("Delivery in Pakistan") }}</span>
+      <span>{{ $tr("Flat Rs. 300 delivery to selected major cities in Pakistan") }}</span>
     </div>
 
     <!-- Main Navigation Bar -->

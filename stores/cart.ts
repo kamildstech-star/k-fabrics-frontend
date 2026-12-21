@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { standardCartItems } from '~/utils/cart-privacy'
+import { shippingFeeForItemCount } from '~/utils/shipping'
 
 export interface CustomFittingMeasurements {
   unit: 'inches' | 'cm'
@@ -74,11 +75,8 @@ export const useCartStore = defineStore('cart', {
       )
     },
 
-    shippingFee: (state): number => {
-      const subtotal = state.items.reduce((total, item) => total + (item.price * item.quantity), 0)
-      if (subtotal === 0) return 0
-      return subtotal >= 5000 ? 0 : 250
-    },
+    // Locked launch decision: flat Rs. 300 on every order, no free-shipping threshold.
+    shippingFee: (state): number => shippingFeeForItemCount(state.items.length),
 
     totalAmount(): number {
       return this.subtotal + this.shippingFee
@@ -134,7 +132,7 @@ export const useCartStore = defineStore('cart', {
       customFitting?: CustomFittingMeasurements | null
     }) {
       const isCustom = Boolean(product.customFitting)
-      const qty = product.quantity || 1
+      const qty = Math.min(20, Math.max(1, product.quantity || 1))
 
       if (!isCustom) {
         // Standard item - check if identical line item already exists
@@ -142,7 +140,7 @@ export const useCartStore = defineStore('cart', {
           item => item.type === 'product' && item.variantId === product.variantId && !item.customFitting
         )
         if (existing) {
-          existing.quantity += qty
+          existing.quantity = Math.min(20, existing.quantity + qty)
           this.persist()
           this.openCart()
           return
@@ -213,7 +211,7 @@ export const useCartStore = defineStore('cart', {
       if (newQty <= 0) {
         this.removeItem(id)
       } else {
-        item.quantity = newQty
+        item.quantity = Math.min(20, newQty)
         this.persist()
       }
     },

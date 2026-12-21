@@ -345,11 +345,11 @@ useSeoMeta({
   ogDescription: () => seo.value?.description?.slice(0, 200),
   ogUrl: () => seo.value?.url,
   ogImage: () => seo.value?.primaryImage,
-  ogType: () => seo.value ? 'website' : undefined,
   twitterCard: () => seo.value?.primaryImage ? 'summary_large_image' : 'summary',
   robots: () => notFound.value ? 'noindex, follow' : undefined,
 })
 useHead(() => seo.value ? {
+  meta: [{ property: 'og:type', content: 'product' }],
   link: [{ rel: 'canonical', href: seo.value.url }],
   script: [{ key: 'product-data', type: 'application/ld+json', innerHTML: seoJson(seo.value.schema) }],
 } : {})
@@ -1340,7 +1340,7 @@ const productWhatsApp = computed(() => product.value
                   :disabled="reviewSubmitting"
                   class="px-8 py-2.5 bg-brand-charcoal hover:bg-brand-gold text-white text-xs uppercase tracking-luxury font-medium transition-colors disabled:opacity-50"
                 >
-                  {{ reviewSubmitting ? $tr("Submitting...") : $tr("Post Verified Review") }}
+                  {{ reviewSubmitting ? $tr("Submitting...") : $tr("Post review") }}
                 </button>
               </div>
             </form>

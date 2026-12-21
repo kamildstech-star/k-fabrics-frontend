@@ -3,6 +3,7 @@ import { useAuthStore } from '~/stores/auth'
 
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 
 useSeoMeta({ title: 'Sign in | K. Fabrics', robots: 'noindex, nofollow' })
 
@@ -29,7 +30,10 @@ const handleLogin = async () => {
       password: form.password,
     })
 
-    await router.push('/account')
+    const redirect = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') && !route.query.redirect.startsWith('//')
+      ? route.query.redirect
+      : '/account'
+    await router.push(redirect)
   } catch (err: any) {
     errorMsg.value = err.message || 'Login failed. Please check your credentials.'
   } finally {

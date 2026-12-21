@@ -954,7 +954,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
               {{ $tr("Advance Payment Policy for Atelier Stitching") }}
             </strong>
             <span>
-              {{ $tr("Checkout will show your advance and which payment method is available. Tailoring starts after the atelier verifies the advance and receives your fabric and any required sample garments.") }}
+              {{ $tr("Custom fit orders take a 30% advance by JazzCash, Easypaisa or bank transfer. Submit your payment screenshot and transaction ID after paying; stitching starts only after we verify the payment, and takes 7–10 working days. The remaining 70% is cash on delivery.") }}
             </span>
           </div>
         </div>

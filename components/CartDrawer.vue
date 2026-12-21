@@ -56,7 +56,7 @@ const formatPrice = (value: number) => {
         </div>
 
         <div class="shrink-0 border-b border-brand-border bg-brand-cream px-4 py-3 text-xs sm:px-6">
-          {{ $tr("See the final delivery charge at checkout.") }}
+          {{ $tr("Flat Rs. 300 delivery on every order to selected major cities in Pakistan.") }}
           <NuxtLink to="/policies/shipping" class="underline ms-1" @click="cart.closeCart()">{{ $tr("Shipping & Delivery") }}</NuxtLink>
         </div>
 
@@ -179,7 +179,7 @@ const formatPrice = (value: number) => {
 
         <!-- Drawer Footer -->
         <div v-if="cart.items.length > 0" class="max-h-[45dvh] shrink-0 space-y-3 overflow-y-auto border-t border-brand-border bg-brand-white p-4 sm:space-y-4 sm:p-6">
-          <!-- Tailoring 50% Advance Notice -->
+          <!-- Custom fit advance notice -->
           <div
             v-if="cart.hasTailoring"
             class="p-3 bg-brand-cream border border-brand-gold/40 text-[11px] text-brand-charcoal leading-relaxed"
@@ -196,8 +196,7 @@ const formatPrice = (value: number) => {
             </div>
             <div class="flex justify-between">
               <span>{{ $tr("Estimated Shipping") }}</span>
-              <span v-if="cart.shippingFee === 0" class="text-brand-gold font-medium">{{ $tr("Free") }}</span>
-              <span v-else class="text-brand-charcoal">{{ formatPrice(cart.shippingFee) }}</span>
+              <span class="text-brand-charcoal">{{ formatPrice(cart.shippingFee) }}</span>
             </div>
             <div class="border-t border-brand-border pt-2 flex justify-between text-sm font-serif font-bold text-brand-charcoal">
               <span>{{ $tr("Estimated Total") }}</span>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { email, emailHref, whatsapp } = useStoreContact()
+const { email, emailHref, whatsapp, whatsappNumber, instagram, supportHours } = useStoreContact()
 const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question about your collection.'))
 </script>
 
@@ -11,13 +11,13 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
         <!-- Col 1: Brand Info -->
         <div class="space-y-4">
           <span class="font-serif text-2xl font-bold tracking-luxury text-brand-charcoal uppercase block">
-            K. Fabrics
+            K. Fabrics Studio
           </span>
           <p class="text-xs text-brand-muted leading-relaxed">
-            {{ $tr("Minimalist luxury ready-to-wear ladies clothing and bespoke custom tailoring. Crafted with fine organic lawn, linen, and silk for the modern silhouette.") }}
+            {{ $tr("Ready-to-wear ladies suits and custom fit, made in Faisalabad and delivered to selected major cities in Pakistan.") }}
           </p>
           <div class="pt-2 text-xs text-brand-charcoal font-medium">
-            <span class="text-brand-gold-decoration me-1" aria-hidden="true">●</span> {{ $tr("Delivery in Pakistan") }}
+            <span class="text-brand-gold-decoration me-1" aria-hidden="true">●</span> {{ $tr("Flat Rs. 300 delivery to selected major cities in Pakistan") }}
           </div>
         </div>
 
@@ -97,15 +97,20 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
           <div class="space-y-3 text-xs text-brand-muted">
             <p>
               <strong class="text-brand-charcoal">{{ $tr("Design Studio:") }}</strong><br>
-              {{ $tr("Gulberg III, Lahore, Pakistan") }}
+              {{ $tr("K. Fabrics Studio, Faisalabad — visits by appointment") }}
             </p>
             <p>
               <strong class="text-brand-charcoal">{{ $tr("Hours:") }}</strong><br>
-              {{ $tr("Monday – Saturday, 10:00 AM – 8:00 PM PKT") }}
+              {{ $tr(supportHours) }}
             </p>
             <p v-if="chatUrl">
               <a :href="chatUrl" target="_blank" rel="noopener noreferrer" class="text-brand-gold font-medium hover:underline">
-                {{ $tr("WhatsApp Styling Hotline") }}
+                {{ $tr("WhatsApp") }}: <span dir="ltr">+92 329 4281571</span>
+              </a>
+            </p>
+            <p>
+              <a :href="instagram" target="_blank" rel="noopener noreferrer" class="text-brand-gold font-medium hover:underline">
+                Instagram: @kfabrics.pk
               </a>
             </p>
             <p v-if="emailHref">
@@ -117,7 +122,7 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
 
       <!-- Bottom Credits -->
       <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-brand-muted space-y-4 sm:space-y-0">
-        <p>{{ $tr("© 2026 K. Fabrics. All rights reserved.") }}</p>
+        <p>{{ $tr("© 2026 K. Fabrics Studio. All rights reserved.") }}</p>
         <div class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-[10px] uppercase tracking-wider">
           <NuxtLink to="/policies/privacy" class="hover:text-brand-charcoal transition-colors">
             {{ $tr("Privacy Policy & Terms") }}
