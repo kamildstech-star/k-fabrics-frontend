@@ -400,6 +400,8 @@ const handleLogout = async () => {
         </div>
       </Transition>
 
+      <EmailVerificationBanner />
+
       <!-- Account Header Banner -->
       <div class="bg-brand-cream/60 border border-brand-border p-6 sm:p-8 mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

@@ -3,6 +3,7 @@ import { useCartStore } from '~/stores/cart'
 import { useWishlistStore } from '~/stores/wishlist'
 import { catalogPrice, quickAddChoice, standardVariants, variantPrice, variantSizes } from '~/utils/catalog-merchandising'
 import type { ProductVariant } from '~/utils/catalog-merchandising'
+import { hoverProductMedia, pickMediaUrl, primaryProductMedia, type ProductMediaInput } from '~/utils/product-media'
 
 const props = defineProps<{
   product: {
@@ -14,10 +15,11 @@ const props = defineProps<{
     base_price: number
     sale_price?: number | null
     is_featured?: boolean
-    primary_image?: string
+    primary_image?: ProductMediaInput
     primary_image_alt_text?: string | null
-    hover_image?: string
+    hover_image?: ProductMediaInput
     hover_image_alt_text?: string | null
+    images?: ProductMediaInput[]
     variants?: ProductVariant[]
   }
 }>()
@@ -40,6 +42,11 @@ const availableSizes = computed(() => variantSizes(readyVariants.value))
 const pricing = computed(() => catalogPrice(props.product, props.product.variants))
 const productLocation = computed(() => `/products/${encodeURIComponent(props.product.slug)}`)
 const choiceForSize = (size: string) => quickAddChoice(readyVariants.value, size)
+const primaryMedia = computed(() => primaryProductMedia(props.product))
+const hoverMedia = computed(() => {
+  const hover = hoverProductMedia(props.product)
+  return hover && hover.url !== primaryMedia.value?.url ? hover : null
+})
 
 const quickAddSize = (size: string) => {
   const { variant, needsColor } = choiceForSize(size)
@@ -54,7 +61,7 @@ const quickAddSize = (size: string) => {
     size: variant.size,
     color: variant.color || undefined,
     price: variantPrice(props.product, variant),
-    image: props.product.primary_image,
+    image: pickMediaUrl(primaryMedia.value, 'card'),
     quantity: 1,
   })
 }
@@ -70,13 +77,14 @@ const quickAddSize = (size: string) => {
       >
         <!-- Primary Image -->
         <ProductImage
-          v-if="product.primary_image"
-          :src="product.primary_image"
-          :alt="product.primary_image_alt_text || product.name"
+          v-if="primaryMedia"
+          :src="primaryMedia"
+          :alt="primaryMedia.altText || product.name"
+          purpose="card"
           class="absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-in-out"
           :width="480"
           :height="640"
-          sizes="50vw md:33vw lg:25vw"
+          sizes="xs:50vw md:33vw lg:25vw"
         />
         <div v-else class="absolute inset-0 flex items-center justify-center bg-brand-cream text-brand-muted text-xs">
           {{ $tr("No Image") }}
@@ -84,13 +92,14 @@ const quickAddSize = (size: string) => {
 
         <!-- Secondary Hover Image -->
         <ProductImage
-          v-if="product.hover_image && product.hover_image !== product.primary_image"
-          :src="product.hover_image"
-          :alt="product.hover_image_alt_text || product.name"
+          v-if="hoverMedia"
+          :src="hoverMedia"
+          :alt="hoverMedia.altText || product.name"
+          purpose="card"
           class="absolute inset-0 w-full h-full object-cover opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-in-out"
           :width="480"
           :height="640"
-          sizes="50vw md:33vw lg:25vw"
+          sizes="xs:50vw md:33vw lg:25vw"
         />
 
       </NuxtLink>

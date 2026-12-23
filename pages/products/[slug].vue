@@ -7,6 +7,7 @@ import { useRecentlyViewed } from '~/composables/useRecentlyViewed'
 import { productPageStatus, productSeo, seoJson } from '~/utils/seo'
 import { catalogPrice, chooseSize, colorKey, isCustomVariant, sizeKey, standardVariants, variantColors, variantPrice, variantSizes } from '~/utils/catalog-merchandising'
 import type { ProductVariant } from '~/utils/catalog-merchandising'
+import { normalizeGallery, orderGalleryForVariant, pickMediaUrl, primaryProductMedia, type ProductMedia } from '~/utils/product-media'
 
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase || 'http://localhost:8000/api/v1'
@@ -77,26 +78,6 @@ if (import.meta.server && httpStatus.value !== 200) {
   if (httpStatus.value === 503) useResponseHeader('Retry-After').value = '60'
 }
 
-// State for active image in mobile gallery
-const activeImageIndex = ref(0)
-const gallery = computed<{ image_url: string | null; alt_text?: string; id: number }[]>(() =>
-  product.value?.images?.length ? product.value.images : [{ id: 0, image_url: product.value?.primary_image ?? null }])
-watch(slug, () => { activeImageIndex.value = 0 })
-let swipeStart: { x: number; y: number } | undefined
-function beginSwipe(event: TouchEvent) {
-  const point = event.touches[0]
-  swipeStart = event.touches.length === 1 && point ? { x: point.clientX, y: point.clientY } : undefined
-}
-function endSwipe(event: TouchEvent) {
-  const point = event.changedTouches[0]
-  const start = swipeStart
-  swipeStart = undefined
-  if (!point || !start) return
-  const x = point.clientX - start.x
-  if (Math.abs(x) < 44 || Math.abs(x) <= Math.abs(point.clientY - start.y)) return
-  const count = gallery.value.length
-  activeImageIndex.value = (activeImageIndex.value + (x > 0 ? -1 : 1) + count) % count
-}
 
 // null means the customer has not chosen one of multiple colour options.
 const selectedColor = ref<string | null>(null)
@@ -191,6 +172,38 @@ const activeVariant = computed(() => isCustomFit.value && customFitAvailable.val
 const variantUnavailable = computed(() => Boolean(selectedSize.value && selectedColor.value !== null && !activeVariant.value && !isCustomFit.value))
 const isOutOfStock = computed(() => Boolean(!isCustomFit.value && activeVariant.value && activeVariant.value.stock_quantity <= 0))
 const includeTrousers = computed(() => product.value?.piece_type !== '1-piece')
+
+// Gallery: tolerant of the old shape (images[].image_url) and the new media
+// API (url/alt_text/shot/variant_id/colour/renditions). When the customer
+// picks a colour/variant, that variant's photos move to the front.
+const activeImageIndex = ref(0)
+const rawGallery = computed<ProductMedia[]>(() => {
+  const images = normalizeGallery(product.value?.images)
+  if (images.length) return images
+  const primary = primaryProductMedia(product.value)
+  return primary ? [primary] : []
+})
+const gallery = computed<ProductMedia[]>(() => orderGalleryForVariant(rawGallery.value, {
+  variantId: activeVariant.value?.id,
+  colour: selectedColorName.value || activeVariant.value?.color,
+}))
+watch([slug, () => selectedColor.value], () => { activeImageIndex.value = 0 })
+let swipeStart: { x: number; y: number } | undefined
+function beginSwipe(event: TouchEvent) {
+  const point = event.touches[0]
+  swipeStart = event.touches.length === 1 && point ? { x: point.clientX, y: point.clientY } : undefined
+}
+function endSwipe(event: TouchEvent) {
+  const point = event.changedTouches[0]
+  const start = swipeStart
+  swipeStart = undefined
+  if (!point || !start) return
+  const x = point.clientX - start.x
+  if (Math.abs(x) < 44 || Math.abs(x) <= Math.abs(point.clientY - start.y)) return
+  const count = gallery.value.length
+  if (!count) return
+  activeImageIndex.value = (activeImageIndex.value + (x > 0 ? -1 : 1) + count) % count
+}
 
 const pricePreview = computed(() => product.value ? catalogPrice(product.value,
   selectedSize.value && selectedColor.value === null
@@ -317,7 +330,7 @@ watch(
   product,
   (p) => {
     if (p) {
-      const primaryImg = p.images?.find((i: any) => i.is_primary)?.image_url || p.images?.[0]?.image_url || p.primary_image
+      const primaryMedia = primaryProductMedia(p)
       recordView({
         id: p.id,
         name: p.name,
@@ -326,7 +339,8 @@ watch(
         piece_type: p.piece_type,
         base_price: p.base_price,
         sale_price: p.sale_price,
-        primary_image: primaryImg,
+        primary_image: primaryMedia ?? undefined,
+        primary_image_alt_text: primaryMedia?.altText,
         variants: p.variants,
       })
 
@@ -521,7 +535,7 @@ const handleAddToCart = () => {
     size: isCustomFit.value ? 'Custom Fit' : selectedSize.value,
     color: activeVariant.value.color || undefined,
     price: finalUnitPrice.value,
-    image: product.value.primary_image,
+    image: pickMediaUrl(gallery.value[0] ?? primaryProductMedia(product.value), 'card'),
     quantity: 1,
     customFitting: fitting,
   })
@@ -607,11 +621,11 @@ const productWhatsApp = computed(() => product.value
           <div class="hidden lg:flex flex-col space-y-6">
             <div
               v-for="(img, idx) in gallery"
-              :key="img.id"
+              :key="img.id ?? img.url"
               class="relative aspect-[3/4] bg-brand-cream overflow-hidden border border-brand-border"
             >
               <ProductImage
-                :src="img.image_url" :alt="img.alt_text || product.name"
+                :src="img" :alt="img.altText || product.name" purpose="large"
                 :width="720" :height="960" sizes="lg:55vw"
                 :loading="idx === 0 ? 'eager' : 'lazy'"
                 class="w-full h-full object-cover"
@@ -624,8 +638,8 @@ const productWhatsApp = computed(() => product.value
             <div class="pdp-mobile-photo relative bg-brand-cream overflow-hidden border border-brand-border"
               @touchstart.passive="beginSwipe" @touchend.passive="endSwipe">
               <ProductImage
-                :src="gallery[activeImageIndex]?.image_url" :alt="gallery[activeImageIndex]?.alt_text || product.name"
-                :width="600" :height="800" sizes="95vw" loading="eager" fit="inside" fetchpriority="high"
+                :src="gallery[activeImageIndex]" :alt="gallery[activeImageIndex]?.altText || product.name" purpose="large"
+                :width="600" :height="800" sizes="xs:95vw sm:95vw" loading="eager" fit="inside" fetchpriority="high"
                 class="w-full h-full object-contain"
               />
 
@@ -1427,11 +1441,12 @@ const productWhatsApp = computed(() => product.value
                 :title="$tr('Click to view customer photo')"
                 @click="activePhotoModal = rev.photo_url"
               >
-                <img
+                <ProductImage
                   :src="rev.photo_url"
                   :alt="$tr('Fit photo by {arg0}', { arg0: rev.reviewer_name })"
+                  purpose="thumb" :width="64" :height="80" sizes="64px"
                   class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                >
+                />
                 <div class="absolute inset-0 bg-black/20 group-hover:bg-transparent transition-colors flex items-center justify-center">
                   <svg class="w-4 h-4 text-white opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -1655,9 +1670,11 @@ const productWhatsApp = computed(() => product.value
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
             </svg>
           </button>
+          <!-- Intentionally the original file: customer asked for full resolution. -->
           <img
             :src="activePhotoModal"
             :alt="$tr('Customer Dress Fit')"
+            loading="lazy"
             class="max-w-full max-h-[85vh] object-contain"
           >
         </div>

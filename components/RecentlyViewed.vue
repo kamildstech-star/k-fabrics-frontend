@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useRecentlyViewed, type RecentlyViewedItem } from '~/composables/useRecentlyViewed'
 import { useCartStore } from '~/stores/cart'
+import { primaryProductMedia } from '~/utils/product-media'
 
 const props = withDefaults(
   defineProps<{
@@ -82,10 +83,12 @@ const formatPrice = (amount: number) => {
         >
           <div class="aspect-[3/4] w-full overflow-hidden bg-brand-cream border border-brand-border/50 relative mb-1.5">
             <ProductImage
-              :src="item.primary_image || '/images/product-placeholder.svg'"
-              :alt="item.name"
+              :src="primaryProductMedia(item)"
+              :alt="primaryProductMedia(item)?.altText || item.name"
+              purpose="thumb"
               :width="112"
               :height="150"
+              sizes="112px"
               class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-200"
             />
           </div>

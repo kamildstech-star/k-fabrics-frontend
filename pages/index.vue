@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ProductCard from '~/components/ProductCard.vue'
+import type { ProductMediaInput } from '~/utils/product-media'
 
 const config = useRuntimeConfig()
 const apiBase = config.public.apiBase || 'http://localhost:8000/api/v1'
@@ -18,7 +19,7 @@ const { data: featuredData, pending: productsPending } = await useFetch<any>(`${
 })
 
 // Fetch active categories
-type Category = { id: number, slug: string, name: string, image_url?: string | null }
+type Category = { id: number, slug: string, name: string, image_url?: ProductMediaInput, image_alt_text?: string | null }
 const { data: categoriesData } = await useFetch<{ data: Category[] }>(`${apiBase}/categories`, {
   lazy: false,
 })
@@ -53,7 +54,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
       <ProductImage
         :src="heroImage"
         :alt="$tr('K. Fabrics Studio ladies suit collection')"
-        :width="1600" :height="1000" sizes="100vw" loading="eager" fetchpriority="high"
+        :width="1600" :height="1000" sizes="xs:100vw sm:100vw md:100vw lg:100vw xl:100vw" loading="eager" purpose="large" fetchpriority="high"
         class="absolute inset-0 w-full h-full object-cover object-[center_35%] scale-105"
       />
       <!-- Luxury Gradient & Dark Tint Overlay for High Text Contrast -->
@@ -109,7 +110,8 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
         >
           <ProductImage
             :src="cat.image_url || getCategoryFallbackImage(cat.slug, idx)"
-            :alt="$tr(cat.name)"
+            :alt="cat.image_alt_text || $tr(cat.name)"
+            purpose="card"
             :width="600" :height="800" sizes="sm:90vw md:30vw"
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
           />

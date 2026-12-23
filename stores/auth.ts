@@ -8,11 +8,15 @@ export interface UserProfile {
   phone?: string | null
   role: string
   created_at?: string
+  /** Present once the backend email-verification API is live; absent on
+   *  older payloads, in which case the UI must not claim unverified. */
+  email_verified_at?: string | null
+  email_verified?: boolean | null
 }
 
 type LoginInput = { email: string; password: string }
 type RegisterInput = LoginInput & { name: string; phone?: string; password_confirmation: string }
-type AuthResponse = { user: UserProfile; message: string }
+type AuthResponse = { user: UserProfile; message: string; email_verification_required?: boolean; verification_email_sent?: boolean }
 
 function authError(error: unknown, fallback: string): string {
   const response = error as { data?: { errors?: Record<string, string[]>; message?: string }; message?: string }
@@ -81,7 +85,12 @@ export const useAuthStore = defineStore('auth', () => {
       const wishlist = useWishlistStore()
       if (previousUser && previousUser.id !== response.user.id) wishlist.resetForGuest()
       void wishlist.syncWithBackend()
-      return { success: true, message: response.message }
+      return {
+        success: true,
+        message: response.message,
+        emailVerificationRequired: response.email_verification_required === true
+          || response.verification_email_sent === true,
+      }
     } catch (error: unknown) {
       throw new Error(authError(error, 'Unable to start your session. Please try again.'))
     } finally {

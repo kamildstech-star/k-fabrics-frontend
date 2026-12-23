@@ -1,4 +1,5 @@
 import { plainProductDescription } from './product-description.ts'
+import { normalizeProductMedia, pickMediaUrl, type ProductMediaInput } from './product-media.ts'
 
 export const indexableStaticPaths = [
   '/', '/stitching', '/about', '/faq',
@@ -66,7 +67,7 @@ type ProductVariant = {
   stock_quantity?: number
   price_override?: number | null
 }
-type ProductPhoto = { is_primary?: boolean; image_url?: string | null }
+type ProductPhoto = { is_primary?: boolean; image_url?: string | null; url?: string | null } & Record<string, unknown>
 type ProductSnapshot = {
   id: number
   name: string
@@ -75,7 +76,7 @@ type ProductSnapshot = {
   description?: string | null
   base_price: number
   sale_price?: number | null
-  primary_image?: string | null
+  primary_image?: ProductMediaInput
   images: ProductPhoto[]
   variants: ProductVariant[]
 }
@@ -110,9 +111,11 @@ function productSnapshot(input: unknown): input is ProductSnapshot {
     && Array.isArray(product.variants) && product.variants.every(variant => variant && typeof variant === 'object'
       && typeof variant.size === 'string' && typeof variant.is_active === 'boolean'
       && (variant.price_override == null || validPrice(variant.price_override)))
-    && (product.primary_image == null || typeof product.primary_image === 'string')
+    && (product.primary_image == null || typeof product.primary_image === 'string'
+      || (typeof product.primary_image === 'object' && !Array.isArray(product.primary_image)))
     && Array.isArray(product.images) && product.images.every(image => image && typeof image === 'object'
-      && (image.image_url == null || typeof image.image_url === 'string'))
+      && (image.image_url == null || typeof image.image_url === 'string')
+      && (image.url == null || typeof image.url === 'string'))
 }
 
 export function productPageStatus(input: unknown, error?: unknown): 200 | 404 | 503 {
@@ -130,8 +133,9 @@ export function productSeo(input: unknown, siteUrl: unknown) {
   if (!path) return
   const url = storefrontUrl(siteUrl, path)
   const description = plainProductDescription(product.description)
-  const imageInputs = [product.images.find(image => image.is_primary)?.image_url, product.primary_image,
-    ...product.images.map(image => image.image_url)]
+  const mediaUrl = (input: ProductMediaInput) => pickMediaUrl(normalizeProductMedia(input), 'large')
+  const imageInputs = [mediaUrl(product.images.find(image => image.is_primary)), mediaUrl(product.primary_image),
+    ...product.images.map(image => mediaUrl(image))]
   const images = [...new Set(imageInputs.flatMap(source => {
     const url = storefrontMediaUrl(source, siteUrl)
     return url ? [url] : []

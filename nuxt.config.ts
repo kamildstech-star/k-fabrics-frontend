@@ -1,4 +1,24 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { parseImageDomains } from './utils/product-media'
+
+// Image optimization allowlist is env-driven and evaluated at BUILD time
+// (@nuxt/image/IPX bakes `image.domains` into the server bundle), so set
+// these before `npm run build`, not only at container start:
+//   NUXT_PUBLIC_API_BASE        Laravel API base — its host is always allowed,
+//                               so Laravel/CDN-served product photos optimize
+//                               through NuxtImg instead of shipping full-size.
+//   NUXT_PUBLIC_IMAGE_DOMAINS   Extra comma-separated hosts (e.g. a CDN domain
+//                               different from the API host). Exact hosts only;
+//                               IPX does not understand wildcards.
+// (@nuxt/image also merges its own NUXT_IMAGE_DOMAINS env, if set.)
+// No @types/node in this project; read env through globalThis for typecheck.
+const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {}
+const apiBase = env.NUXT_PUBLIC_API_BASE || 'http://localhost:8000/api/v1'
+const imageDomains = [...new Set([
+  'images.unsplash.com', // demo/editorial imagery until the real catalog lands
+  ...parseImageDomains(env.NUXT_PUBLIC_IMAGE_DOMAINS, apiBase),
+])]
+
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
   devtools: { enabled: false },
@@ -20,19 +40,25 @@ export default defineNuxtConfig({
 
   runtimeConfig: {
     public: {
-      apiBase: 'http://localhost:8000/api/v1',
+      apiBase,
       siteUrl: 'https://kfabrics.com',
       supportEmail: 'kamalshehzad857766@gmail.com',
       supportWhatsapp: '+92 329 4281571',
       instagramUrl: 'https://www.instagram.com/kfabrics.pk',
       heroImage: '',
+      // Mirror of the build-time allowlist so ProductImage knows which
+      // remote hosts IPX will accept. Keep in sync via the same env vars.
+      imageDomains: imageDomains.join(','),
+      // Analytics scaffold: empty = never loads. See utils/analytics.ts;
+      // a consent banner is required before enabling in production.
+      ga4Id: '',
+      metaPixelId: '',
     },
   },
 
   image: {
-    domains: [
-      'images.unsplash.com',
-    ],
+    domains: imageDomains.filter(domain => !domain.startsWith('*.')),
+    quality: 80,
   },
 
   app: {

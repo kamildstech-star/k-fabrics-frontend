@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { normalizeDiscoverySearch, searchMaxLength, searchMinLength } from '~/utils/discovery'
 import { formatPrice } from '~/utils/checkout'
+import { primaryProductMedia, type ProductMediaInput } from '~/utils/product-media'
 
 const props = defineProps<{ modelValue: boolean }>()
 const emit = defineEmits<{ 'update:modelValue': [open: boolean] }>()
@@ -13,8 +14,9 @@ interface SuggestedProduct {
   piece_type: string | null
   base_price: number
   sale_price: number | null
-  primary_image: string | null
+  primary_image: ProductMediaInput
   primary_image_alt_text?: string | null
+  images?: ProductMediaInput[]
 }
 
 const { public: { apiBase } } = useRuntimeConfig()
@@ -131,7 +133,7 @@ onBeforeUnmount(stopSearch)
                 <ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                   <li v-for="item in results" :key="item.id" class="min-w-0">
                     <NuxtLink :to="`/products/${encodeURIComponent(item.slug)}`" class="flex items-center gap-3 min-w-0 border border-brand-border bg-brand-cream/30 p-2 hover:border-brand-charcoal" @click="close">
-                      <img v-if="item.primary_image" :src="item.primary_image" :alt="item.primary_image_alt_text || item.name" loading="lazy" width="48" height="60" class="w-12 h-[60px] object-cover shrink-0">
+                      <ProductImage v-if="primaryProductMedia(item)" :src="primaryProductMedia(item)" :alt="primaryProductMedia(item)?.altText || item.name" purpose="thumb" loading="lazy" :width="48" :height="60" sizes="48px" class="w-12 h-[60px] object-cover shrink-0" />
                       <span class="min-w-0">
                         <span class="block break-words font-semibold">{{ item.name }}</span>
                         <span class="block text-sm">{{ formatPrice(item.sale_price ?? item.base_price) }}</span>

@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { useAuthStore } from './auth'
+import type { ProductMediaInput } from '~/utils/product-media'
 
 export interface WishlistProduct {
   id: number
@@ -9,8 +10,11 @@ export interface WishlistProduct {
   piece_type: string
   base_price: number
   sale_price?: number | null
-  primary_image?: string
-  hover_image?: string
+  primary_image?: ProductMediaInput
+  primary_image_alt_text?: string | null
+  hover_image?: ProductMediaInput
+  hover_image_alt_text?: string | null
+  images?: ProductMediaInput[]
   is_featured?: boolean
   variants?: Array<{
     id: number

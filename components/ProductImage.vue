@@ -1,55 +1,85 @@
 <script setup lang="ts">
+import {
+  htmlSizes,
+  isOptimizableImage,
+  mediaSrcset,
+  normalizeProductMedia,
+  parseImageDomains,
+  pickMediaUrl,
+  productPlaceholder,
+  type MediaPurpose,
+  type ProductMediaInput,
+} from '~/utils/product-media'
+
 defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(defineProps<{
-  src?: string | null
-  alt: string
+  /** Plain URL (old API) or a media object (new media API). */
+  src?: ProductMediaInput
+  alt?: string
   width: number
   height: number
   sizes?: string
   loading?: 'lazy' | 'eager'
   fit?: 'cover' | 'inside'
-}>(), { loading: 'lazy', fit: 'cover' })
+  /** Which backend rendition to prefer when the API supplies several. */
+  purpose?: MediaPurpose
+}>(), { loading: 'lazy', fit: 'cover', purpose: 'card', alt: '' })
 
-const placeholder = '/images/product-placeholder.svg'
+const config = useRuntimeConfig()
+const domains = computed(() =>
+  parseImageDomains(config.public.imageDomains, config.public.apiBase))
+
+const media = computed(() => normalizeProductMedia(props.src))
+const displayAlt = computed(() => props.alt || media.value?.altText || '')
+const purposeUrl = computed(() => pickMediaUrl(media.value, props.purpose))
+const backendSrcset = computed(() => mediaSrcset(media.value))
+
+// optimized: backend srcset, or NuxtImg/IPX when the host is allowlisted.
+// original:  plain <img> at the API URL (unknown host, or IPX failed).
+// placeholder: nothing usable / load failed.
 const rawImage = ref<HTMLImageElement | null>(null)
 const loadStage = ref<'optimized' | 'original' | 'placeholder'>('optimized')
 watch(() => props.src, () => { loadStage.value = 'optimized' })
 
-const safeSource = computed(() => {
-  const source = props.src?.trim()
-  if (!source) return placeholder
-  if (source.startsWith('/') && !source.startsWith('//') && !source.includes('\\')) {
-    return source
-  }
-  try {
-    const url = new URL(source)
-    if ((url.protocol === 'https:' || url.protocol === 'http:') && !url.username && !url.password) {
-      return url.href
-    }
-  } catch {
-    // Never hand an unrecognized URL scheme to the browser.
-  }
-  return placeholder
-})
+const useBackendSrcset = computed(() =>
+  loadStage.value === 'optimized' && Boolean(backendSrcset.value))
+const useNuxtImg = computed(() =>
+  loadStage.value === 'optimized'
+  && !backendSrcset.value
+  && isOptimizableImage(purposeUrl.value, domains.value))
+const plainSource = computed(() =>
+  loadStage.value === 'placeholder' || !media.value
+    ? productPlaceholder
+    : loadStage.value === 'original'
+      ? media.value.url
+      : purposeUrl.value)
 
 onMounted(() => {
   if (rawImage.value?.complete && rawImage.value.naturalWidth === 0) loadStage.value = 'placeholder'
 })
-const isOptimizable = computed(() => {
-  if (safeSource.value === placeholder) return false
-  if (safeSource.value.startsWith('/')) return true
-  const url = new URL(safeSource.value)
-  return url.origin === 'https://images.unsplash.com'
-})
 </script>
 
 <template>
-  <NuxtImg
-    v-if="isOptimizable && loadStage === 'optimized'"
+  <img
+    v-if="useBackendSrcset"
+    ref="rawImage"
     v-bind="$attrs"
-    :src="safeSource"
-    :alt="alt"
+    :src="purposeUrl"
+    :srcset="backendSrcset"
+    :sizes="htmlSizes(sizes)"
+    :alt="displayAlt"
+    :width="width"
+    :height="height"
+    :loading="loading"
+    decoding="async"
+    @error="loadStage = 'original'"
+  >
+  <NuxtImg
+    v-else-if="useNuxtImg"
+    v-bind="$attrs"
+    :src="purposeUrl"
+    :alt="displayAlt"
     :width="width"
     :height="height"
     :sizes="sizes"
@@ -63,8 +93,8 @@ const isOptimizable = computed(() => {
     v-else
     ref="rawImage"
     v-bind="$attrs"
-    :src="loadStage === 'placeholder' ? placeholder : safeSource"
-    :alt="alt"
+    :src="plainSource"
+    :alt="displayAlt"
     :width="width"
     :height="height"
     :loading="loading"

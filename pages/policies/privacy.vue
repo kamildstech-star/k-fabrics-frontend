@@ -67,7 +67,7 @@ useSeoMeta({
             <span>{{ $tr("Cookies & Shopping Bag") }}</span>
           </h2>
           <p>{{ $tr("We use essential cookies to keep you signed in and protect checkout. A separate cookie remembers your chosen language. Your browser can remember ordinary items in your shopping bag. Tailoring measurements and design reference photos in the bag are not written to browser storage. Refreshing or closing the tab clears unfinished tailoring bookings. Saved account measurement profiles can be loaded again.") }}</p>
-          <p>{{ $tr("Advertising pixels and abandoned-cart marketing are not enabled on this storefront.") }}</p>
+          <p>{{ $tr("Analytics and advertising pixels are not loaded unless you grant consent. Abandoned-cart marketing is not enabled on this storefront.") }}</p>
         </section>
 
         <!-- 4. Data Sharing & Security -->

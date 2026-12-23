@@ -37,11 +37,12 @@ useSeoMeta({
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
         <div class="lg:col-span-6 relative aspect-[4/5] bg-brand-cream overflow-hidden border border-brand-border">
-          <img
+          <ProductImage
             src="https://images.unsplash.com/photo-1558769132-cb1aea458c5e?auto=format&fit=crop&w=1000&q=80"
             :alt="$tr('Artisanal Fabric Weaving')"
+            :width="800" :height="1000" sizes="sm:90vw lg:45vw"
             class="w-full h-full object-cover"
-          >
+          />
           <div class="absolute bottom-4 start-4 bg-brand-white/95 px-4 py-2 border border-brand-border text-[10px] uppercase tracking-luxury font-medium text-brand-charcoal">
             {{ $tr("Textile Roots · Faisalabad, Pakistan") }}
           </div>
@@ -102,11 +103,12 @@ useSeoMeta({
         </div>
 
         <div class="lg:col-span-6 order-1 lg:order-2 relative aspect-[4/5] bg-brand-cream overflow-hidden border border-brand-border">
-          <img
+          <ProductImage
             src="https://images.unsplash.com/photo-1594938298603-c8148c4dae35?auto=format&fit=crop&w=1000&q=80"
             :alt="$tr('Tailoring Atelier Craftsmanship')"
+            :width="800" :height="1000" sizes="sm:90vw lg:45vw"
             class="w-full h-full object-cover"
-          >
+            />
           <div class="absolute bottom-4 end-4 bg-brand-white/95 px-4 py-2 border border-brand-border text-[10px] uppercase tracking-luxury font-medium text-brand-charcoal">
             {{ $tr("The Cutting Table · Master Pattern Drafting") }}
           </div>

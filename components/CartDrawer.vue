@@ -88,10 +88,22 @@ const formatPrice = (value: number) => {
           >
             <!-- Thumbnail -->
             <div class="h-24 w-16 sm:h-28 sm:w-20 bg-brand-cream border border-brand-border overflow-hidden shrink-0 relative">
-              <img
-                v-if="item.image || item.designReferenceImage"
-                :src="item.image || item.designReferenceImage || ''"
+              <ProductImage
+                v-if="item.image"
+                :src="item.image"
                 :alt="item.name"
+                purpose="thumb"
+                :width="80"
+                :height="112"
+                sizes="80px"
+                class="w-full h-full object-cover"
+              />
+              <!-- Design reference previews are local object URLs; never optimize. -->
+              <img
+                v-else-if="item.designReferenceImage"
+                :src="item.designReferenceImage"
+                :alt="item.name"
+                loading="lazy"
                 class="w-full h-full object-cover"
               >
               <div v-else class="w-full h-full flex items-center justify-center bg-brand-cream text-brand-gold">

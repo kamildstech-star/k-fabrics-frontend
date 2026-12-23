@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+import { isEmailUnverified } from '~/utils/email-verification'
 
 useSeoMeta({ title: 'Create account | K. Fabrics Studio', robots: 'noindex, nofollow' })
 const auth = useAuthStore()
@@ -15,6 +16,7 @@ const form = reactive({
 
 const errorMsg = ref('')
 const isSubmitting = ref(false)
+const verificationNotice = ref(false)
 
 const handleRegister = async () => {
   if (!form.name || !form.email || !form.password) {
@@ -31,7 +33,7 @@ const handleRegister = async () => {
   isSubmitting.value = true
 
   try {
-    await auth.register({
+    const result = await auth.register({
       name: form.name.trim(),
       email: form.email.trim(),
       phone: form.phone.trim() || undefined,
@@ -39,6 +41,13 @@ const handleRegister = async () => {
       password_confirmation: form.password_confirmation,
     })
 
+    // New backend: a verification email is on its way — say so instead of
+    // silently landing on the account page. Older backend (no
+    // email_verified_at in the payload): keep the previous behaviour.
+    if (result.emailVerificationRequired || isEmailUnverified(auth.user)) {
+      verificationNotice.value = true
+      return
+    }
     router.push('/account')
   } catch (err: any) {
     errorMsg.value = err.message || 'Registration failed. Please check your information.'
@@ -69,8 +78,22 @@ const handleRegister = async () => {
         {{ $tr(errorMsg) }}
       </div>
 
+      <!-- Verification notice after registering -->
+      <div v-if="verificationNotice" role="status" class="space-y-4 text-center">
+        <p class="text-xs text-brand-muted leading-relaxed">
+          {{ $tr("Your account is created. We sent a verification link to {arg0} — please open it to verify your email address. Check your spam folder if it does not arrive in a few minutes.", { arg0: form.email.trim() }) }}
+        </p>
+        <EmailVerificationBanner />
+        <NuxtLink
+          to="/account"
+          class="inline-block px-8 py-3.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
+        >
+          {{ $tr("Continue to my account") }}
+        </NuxtLink>
+      </div>
+
       <!-- Register Form -->
-      <form class="space-y-4" @submit.prevent="handleRegister">
+      <form v-else class="space-y-4" @submit.prevent="handleRegister">
         <div>
           <label for="signup-name" class="text-[10px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
             {{ $tr("Full Name *") }}
