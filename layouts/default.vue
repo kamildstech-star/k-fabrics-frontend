@@ -43,5 +43,8 @@ onMounted(async () => {
 
     <!-- Minimalist Luxury Footer -->
     <AppFooter />
+
+    <!-- Analytics consent (renders only when GA4/Meta IDs are configured) -->
+    <AnalyticsConsentBanner />
   </div>
 </template>

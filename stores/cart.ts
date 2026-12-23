@@ -1,6 +1,21 @@
 import { defineStore } from 'pinia'
+import { useAnalytics } from '~/composables/useAnalytics'
+import { analyticsItem } from '~/utils/analytics'
 import { standardCartItems } from '~/utils/cart-privacy'
 import { shippingFeeForItemCount } from '~/utils/shipping'
+
+/** add_to_cart with catalog data only — measurements never leave the bag. */
+function trackAddToCart(item: Parameters<typeof analyticsItem>[0]) {
+  try {
+    const analytics = analyticsItem(item)
+    if (!analytics) return
+    useAnalytics().track('add_to_cart', {
+      currency: 'PKR',
+      value: (analytics.price ?? 0) * (analytics.quantity ?? 1),
+      items: [analytics],
+    })
+  } catch { /* Analytics must never break shopping. */ }
+}
 
 export interface CustomFittingMeasurements {
   unit: 'inches' | 'cm'
@@ -143,6 +158,7 @@ export const useCartStore = defineStore('cart', {
           existing.quantity = Math.min(20, existing.quantity + qty)
           this.persist()
           this.openCart()
+          trackAddToCart({ slug: product.slug, productId: product.productId, variantId: product.variantId, price: product.price, quantity: qty })
           return
         }
       }
@@ -166,6 +182,7 @@ export const useCartStore = defineStore('cart', {
 
       this.persist()
       this.openCart()
+      trackAddToCart({ slug: product.slug, productId: product.productId, variantId: product.variantId, price: product.price, quantity: qty })
     },
 
     addStitchingService(booking: {
@@ -201,6 +218,7 @@ export const useCartStore = defineStore('cart', {
 
       this.persist()
       this.openCart()
+      trackAddToCart({ serviceId: booking.serviceId, price: booking.price, quantity: 1 })
     },
 
     updateQuantity(id: string, delta: number) {

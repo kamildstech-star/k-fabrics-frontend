@@ -1104,5 +1104,19 @@
   "We sent a verification link to {arg0}. Open it to confirm your account. Check your spam folder if it does not arrive in a few minutes.": "ہم نے {arg0} پر تصدیقی لنک بھیجا ہے۔ اپنے اکاؤنٹ کی تصدیق کے لیے اسے کھولیں۔ اگر چند منٹ میں نہ آئے تو اسپام فولڈر دیکھیں۔",
   "Your account is created. We sent a verification link to {arg0} — please open it to verify your email address. Check your spam folder if it does not arrive in a few minutes.": "آپ کا اکاؤنٹ بن گیا ہے۔ ہم نے {arg0} پر تصدیقی لنک بھیجا ہے — براہ کرم اپنے ای میل ایڈریس کی تصدیق کے لیے اسے کھولیں۔ اگر چند منٹ میں نہ آئے تو اسپام فولڈر دیکھیں۔",
   "Your email address is already verified.": "آپ کے ای میل ایڈریس کی تصدیق پہلے ہی ہو چکی ہے۔",
-  "Your email address is verified. Thank you!": "آپ کے ای میل ایڈریس کی تصدیق ہو گئی ہے۔ شکریہ!"
+  "Your email address is verified. Thank you!": "آپ کے ای میل ایڈریس کی تصدیق ہو گئی ہے۔ شکریہ!",
+  "Cookie choices": "کوکیز کے انتخاب",
+  "Your cookie choices": "آپ کی کوکیز کا انتخاب",
+  "Accept": "قبول ہے",
+  "Decline": "منظور نہیں",
+  "Cookie settings": "کوکی سیٹنگز",
+  "Analytics cookies are currently on.": "تجزیاتی کوکیز اس وقت آن ہیں۔",
+  "Analytics cookies are currently off.": "تجزیاتی کوکیز اس وقت آف ہیں۔",
+  "Quick verification": "مختصر تصدیق",
+  "Complete the quick verification above to place your order.": "آرڈر دینے کے لیے اوپر دی گئی مختصر تصدیق مکمل کریں۔",
+  "The verification check could not load. Check your connection and refresh, or message us on WhatsApp and we will place your order for you.": "تصدیقی چیک لوڈ نہیں ہو سکا۔ اپنا انٹرنیٹ کنکشن دیکھ کر صفحہ ریفریش کریں، یا واٹس ایپ پر پیغام بھیجیں، ہم آپ کا آرڈر خود لے لیں گے۔",
+  "We could not place your order online right now. Please wait a little while and try again, or message us on WhatsApp and we will happily place it for you.": "اس وقت آپ کا آرڈر آن لائن نہیں لیا جا سکا۔ براہ کرم تھوڑی دیر بعد دوبارہ کوشش کریں، یا واٹس ایپ پر پیغام بھیجیں، ہم خوشی سے آپ کا آرڈر لے لیں گے۔",
+  "The verification check did not go through. Please complete it again and place your order, or message us on WhatsApp and we will help.": "تصدیقی چیک مکمل نہیں ہو سکا۔ براہ کرم اسے دوبارہ مکمل کرکے آرڈر دیں، یا واٹس ایپ پر پیغام بھیجیں، ہم مدد کریں گے۔",
+  "If analytics is enabled, a banner asks for your consent first. Accepting loads Google Analytics and Meta Pixel cookies so we can see which products customers view and buy, in aggregate. We never send them your phone number, address, name, measurements or private tracking code. Declining loads nothing, and you can change your choice any time from the Cookie settings link in the footer.": "اگر تجزیات فعال ہوں تو پہلے ایک بینر آپ کی اجازت مانگتا ہے۔ قبول کرنے پر Google Analytics اور Meta Pixel کوکیز لوڈ ہوتی ہیں تاکہ ہم مجموعی طور پر دیکھ سکیں کہ کسٹمرز کون سی مصنوعات دیکھتے اور خریدتے ہیں۔ آپ کا فون نمبر، پتہ، نام، ناپ یا نجی ٹریکنگ کوڈ ہم انہیں کبھی نہیں بھیجتے۔ انکار کرنے پر کچھ لوڈ نہیں ہوتا، اور آپ فوٹر میں کوکی سیٹنگز کے لنک سے کسی بھی وقت اپنا انتخاب بدل سکتے ہیں۔",
+  "To protect guest checkout from automated abuse, the checkout form includes invisible bot checks and, when enabled, a CAPTCHA verification. These are used only to decide whether an order can be accepted online.": "مہمان چیک آؤٹ کو خودکار غلط استعمال سے بچانے کے لیے چیک آؤٹ فارم میں غیر مرئی بوٹ چیک شامل ہیں اور، جب فعال ہو، CAPTCHA تصدیق بھی۔ یہ صرف یہ فیصلہ کرنے کے لیے استعمال ہوتے ہیں کہ آرڈر آن لائن قبول کیا جا سکتا ہے یا نہیں۔"
 }

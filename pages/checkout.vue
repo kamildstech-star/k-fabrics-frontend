@@ -8,6 +8,8 @@ import type { PendingCheckout } from '~/utils/pending-checkout'
 import { checkoutCart, formatPrice, orderForm } from '~/utils/checkout'
 import type { CheckoutCustomer, CheckoutQuote, PlacedOrder } from '~/utils/checkout'
 import { normalizeAdvancePayment, paymentSplit } from '~/utils/advance-payment'
+import { analyticsItem } from '~/utils/analytics'
+import { captchaConfig, captchaFailedCopy, checkoutGuardCopy, checkoutGuardError } from '~/utils/bot-check'
 
 const cart = useCartStore()
 const auth = useAuthStore()
@@ -16,6 +18,11 @@ const router = useRouter()
 const route = useRoute()
 const { delivery, deliveryStatus } = useDeliveryCoverage()
 const { emailHref, whatsapp } = useStoreContact()
+// Current storefront language, sent as the order's `locale` so backend
+// notifications (email/WhatsApp) go out in the same language.
+const { $storefrontLanguage } = useNuxtApp() as {
+  $storefrontLanguage: { language: ComputedRef<'en' | 'ur'> }
+}
 
 useSeoMeta({ title: 'Checkout | K. Fabrics', robots: 'noindex, nofollow' })
 useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] })
@@ -70,7 +77,28 @@ const paymentSettled = computed(() => ['paid', 'refunded'].includes(pendingOrder
 const codConfirmationDeadline = computed(() => pendingOrder.value?.order_status === 'pending'
   ? formatPakistanDeadline(pendingOrder.value.cod_confirmation_expires_at) : '')
 const submitError = ref('')
+const submitErrorWhatsapp = ref(false)
 const submitting = ref(false)
+// Guest-checkout bot check: honeypot (humans never see/fill it), the time
+// the form opened, and the CAPTCHA token when a site key is configured.
+// With no site key there is no widget and checkout is unchanged.
+const honeypot = ref('')
+const honeypotInput = ref<HTMLInputElement | null>(null)
+const formStartedAt = ref(0)
+const captchaToken = ref('')
+const captchaWidget = ref<{ reset: () => void } | null>(null)
+const runtimeConfig = useRuntimeConfig()
+const captcha = computed(() => captchaConfig({
+  provider: (runtimeConfig.public as Record<string, unknown>).captchaProvider,
+  siteKey: (runtimeConfig.public as Record<string, unknown>).captchaSiteKey,
+}))
+const analytics = useAnalytics()
+const cartAnalyticsItems = () => cart.items
+  .map(item => analyticsItem({
+    slug: item.slug, productId: item.productId, variantId: item.variantId,
+    serviceId: item.serviceId, price: item.price, quantity: item.quantity,
+  }))
+  .filter((item): item is NonNullable<typeof item> => Boolean(item))
 const orderTitle = ref<HTMLElement | null>(null)
 const retryWithSameDetails = ref(false)
 let submission: { key: string; fingerprint: string } | undefined
@@ -118,6 +146,8 @@ async function checkPreviousAttempt(discard = false) {
       await acceptOrder(data, marker)
     } else if (discard) {
       clearRecoveryMarker()
+      // A fresh form opens now, so bot-check timing restarts with it.
+      formStartedAt.value = Math.floor(Date.now() / 1000)
       retryWithSameDetails.value = false
       submission = undefined
       submitError.value = ''
@@ -148,6 +178,19 @@ const quotedLines = computed(() => {
       : quote.value!.standalone_stitchings[bookingIndex++]?.stitching_fee
     return amount == null ? [] : [[item.id, Number(amount)] as const]
   }))
+})
+
+// begin_checkout once per visit, when the first real quote lands.
+// Value/items only — no customer details ever reach analytics.
+let beginCheckoutSent = false
+watch(quote, (current) => {
+  if (!current || beginCheckoutSent || pendingOrder.value || !cart.items.length) return
+  beginCheckoutSent = true
+  analytics.track('begin_checkout', {
+    currency: 'PKR',
+    value: Number(current.total_amount),
+    items: cartAnalyticsItems(),
+  })
 })
 
 const updateQuote = async (coupon = appliedCoupon.value, isCouponAttempt = false) => {
@@ -310,7 +353,7 @@ const verifyOtp = async () => {
 }
 
 const phoneVerified = computed(() => Boolean(otpToken.value && verifiedPhone.value === customer.customer_phone.trim()))
-const submitDisabled = computed(() => recoveryOnly.value || recoveryBusy.value || submitting.value || quoteLoading.value || !quote.value || !paymentOption.value || !cityKnown.value || deliveryStatus.value === 'pending' || (requiresOtp.value && !phoneVerified.value))
+const submitDisabled = computed(() => recoveryOnly.value || recoveryBusy.value || submitting.value || quoteLoading.value || !quote.value || !paymentOption.value || !cityKnown.value || deliveryStatus.value === 'pending' || (requiresOtp.value && !phoneVerified.value) || (captcha.value.enabled && !captchaToken.value))
 
 const placeOrder = async () => {
   if (submitDisabled.value || !quote.value) return
@@ -318,6 +361,7 @@ const placeOrder = async () => {
   if (!form) return
   submitting.value = true
   submitError.value = ''
+  submitErrorWhatsapp.value = false
   const fingerprint = JSON.stringify({
     customer: { ...customer },
     cart: cart.items,
@@ -350,14 +394,26 @@ const placeOrder = async () => {
     }
     const marker = recoveryMarker.value
     if (!marker || !submission || submission.key !== marker.key) return
+    // Snapshot for the purchase event before the bag is cleared. Value and
+    // item SKUs/count only — never name, phone, address or tracking code.
+    const purchaseSnapshot = {
+      currency: 'PKR',
+      value: Number(quote.value.total_amount),
+      items: cartAnalyticsItems(),
+    }
     sentOrder = true
     const response = await auth.apiFetch<{ data: PlacedOrder }>('/orders', {
       method: 'POST', body: form, headers: { 'Idempotency-Key': marker.key, 'X-Checkout-Attempt': '1' }, retry: false,
     })
     await acceptOrder(response.data, marker)
+    // Only a fresh placement counts as purchase; a recovered earlier
+    // attempt (checkPreviousAttempt) deliberately does not re-fire it.
+    analytics.track('purchase', purchaseSnapshot)
   } catch (error) {
     const status = apiStatus(error)
     const data = (error as { data?: { errors?: Record<string, string[]> } })?.data
+    // CAPTCHA tokens are single-use; whatever happened, get a fresh one.
+    if (sentOrder) captchaWidget.value?.reset()
     if (uncertainBefore || (sentOrder && (!status || status >= 500 || status === 404 || status === 409 || data?.errors?.idempotency_key))) {
       retryWithSameDetails.value = true
       submitError.value = 'We could not confirm whether your order was placed. Retry with the same details to get the result without submitting a duplicate.'
@@ -365,9 +421,20 @@ const placeOrder = async () => {
       // A definitive validation response to the first send cannot represent a committed order.
       clearRecoveryMarker()
       submission = undefined
-      submitError.value = apiError(error, 'Could not place the order. Check your details and try again.')
+      const guard = checkoutGuardError(error)
+      if (guard === 'captcha') {
+        submitError.value = captchaFailedCopy
+        submitErrorWhatsapp.value = true
+      } else if (guard === 'guard') {
+        // Generic guard refusal (incl. backend 422 errors.checkout):
+        // friendly Urdu/English copy + WhatsApp button, never reveal why.
+        submitError.value = checkoutGuardCopy
+        submitErrorWhatsapp.value = true
+      } else {
+        submitError.value = apiError(error, 'Could not place the order. Check your details and try again.')
+      }
       if (data?.errors?.verification_token) resetOtp()
-      if (status === 422) void updateQuote()
+      if (status === 422 && !guard) void updateQuote()
     }
   } finally {
     submitting.value = false
@@ -381,7 +448,15 @@ function orderFormSafely(currentQuote: CheckoutQuote) {
       items: cart.items,
       quote: currentQuote,
       coupon: appliedCoupon.value,
+      locale: $storefrontLanguage.language.value,
       verificationToken: requiresOtp.value ? otpToken.value : undefined,
+      botCheck: {
+        // Read the DOM value too: a bot that fills the field without
+        // firing input events still shows up in the payload.
+        honeypot: honeypotInput.value?.value ?? honeypot.value,
+        formStartedAt: formStartedAt.value,
+        captchaToken: captchaToken.value,
+      },
     })
   } catch (error) {
     submitError.value = error instanceof Error ? error.message : 'Could not prepare the order. Check the items in your bag.'
@@ -408,6 +483,8 @@ const openTracking = () => {
 }
 
 onMounted(async () => {
+  // Bot-check timing starts when the checkout form opens.
+  formStartedAt.value = Math.floor(Date.now() / 1000)
   cart.initCart()
   try {
     recoveryMarker.value = readCheckoutMarker(sessionStorage.getItem(checkoutAttemptStorageKey))
@@ -525,6 +602,19 @@ onBeforeUnmount(() => {
       </section>
 
       <form v-else class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12" @submit.prevent="placeOrder">
+        <!-- Honeypot: invisible to humans and screen readers, never tabbable.
+             Only automated form-fillers complete it; the backend checks it. -->
+        <div class="honeypot" aria-hidden="true">
+          <input
+            ref="honeypotInput"
+            v-model="honeypot"
+            type="text"
+            name="website"
+            autocomplete="off"
+            tabindex="-1"
+            aria-hidden="true"
+          >
+        </div>
         <div class="lg:col-span-7 space-y-8">
           <h1 class="font-serif text-3xl font-bold">{{ $tr("Checkout & delivery") }}</h1>
           <div class="lg:hidden border border-brand-border bg-brand-cream/40 p-4 space-y-2">
@@ -662,7 +752,25 @@ onBeforeUnmount(() => {
             <button v-if="canDiscardAttempt" type="button" class="outline-action" :disabled="submitting || recoveryBusy" @click="checkPreviousAttempt(true)">{{ $tr("Close attempt and return to checkout") }}</button>
             <p v-if="recoveryMessage" role="status">{{ $tr(recoveryMessage) }}</p>
           </div>
-          <p v-if="submitError" role="alert" class="text-red-800 text-sm">{{ $tr(submitError) }}</p>
+          <CheckoutCaptcha
+            v-if="captcha.enabled"
+            ref="captchaWidget"
+            @update:token="token => { captchaToken = token }"
+          />
+          <p v-if="captcha.enabled && !captchaToken" class="text-xs text-brand-muted">
+            {{ $tr("Complete the quick verification above to place your order.") }}
+          </p>
+          <div v-if="submitError" role="alert" class="text-red-800 text-sm space-y-2">
+            <p>{{ $tr(submitError) }}</p>
+            <a
+              v-if="submitErrorWhatsapp && whatsapp()"
+              :href="whatsapp() ?? undefined"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-analytics-location="checkout_help"
+              class="inline-block outline-action"
+            >{{ $tr("Message us on WhatsApp") }}</a>
+          </div>
           <button type="submit" :disabled="submitDisabled" class="w-full primary-action">
             {{ submitting ? $tr("Submitting order…") : retryWithSameDetails ? $tr("Retry order safely") : $tr("Place order") }}
           </button>
@@ -673,6 +781,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* Off-screen honeypot: present in the DOM for bots, invisible to humans. */
+.honeypot { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .checkout-input { @apply block mt-1 w-full bg-white border border-brand-border px-3 py-2; }
 .primary-action { @apply py-3 px-5 bg-brand-charcoal text-white font-semibold disabled:opacity-50; }
 .outline-action { @apply py-2 px-3 bg-white border border-brand-charcoal text-brand-charcoal disabled:opacity-50; }

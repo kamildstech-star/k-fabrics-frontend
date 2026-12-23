@@ -68,6 +68,8 @@ useSeoMeta({
           </h2>
           <p>{{ $tr("We use essential cookies to keep you signed in and protect checkout. A separate cookie remembers your chosen language. Your browser can remember ordinary items in your shopping bag. Tailoring measurements and design reference photos in the bag are not written to browser storage. Refreshing or closing the tab clears unfinished tailoring bookings. Saved account measurement profiles can be loaded again.") }}</p>
           <p>{{ $tr("Analytics and advertising pixels are not loaded unless you grant consent. Abandoned-cart marketing is not enabled on this storefront.") }}</p>
+          <p>{{ $tr("If analytics is enabled, a banner asks for your consent first. Accepting loads Google Analytics and Meta Pixel cookies so we can see which products customers view and buy, in aggregate. We never send them your phone number, address, name, measurements or private tracking code. Declining loads nothing, and you can change your choice any time from the Cookie settings link in the footer.") }}</p>
+          <p>{{ $tr("To protect guest checkout from automated abuse, the checkout form includes invisible bot checks and, when enabled, a CAPTCHA verification. These are used only to decide whether an order can be accepted online.") }}</p>
         </section>
 
         <!-- 4. Data Sharing & Security -->

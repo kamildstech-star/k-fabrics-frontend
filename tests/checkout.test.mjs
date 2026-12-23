@@ -43,6 +43,19 @@ test('order form keeps indexed attachments, confirmed total and optional OTP', a
   assert.equal((await file.arrayBuffer()).byteLength, 8)
 })
 
+test('order form sends the storefront language as locale for notifications', () => {
+  // Backend stores locale (en|ur) on the order and sends email/WhatsApp
+  // notifications in that language.
+  const urdu = orderForm({ customer, items: [kurta], quote: { total_amount: 4200 }, locale: 'ur' })
+  assert.equal(urdu.get('locale'), 'ur')
+  const english = orderForm({ customer, items: [kurta], quote: { total_amount: 4200 }, locale: 'en' })
+  assert.equal(english.get('locale'), 'en')
+  // Caller forgets it (or passes junk): English, the storefront default —
+  // the field is always present so the backend contract stays stable.
+  assert.equal(orderForm({ customer, items: [kurta], quote: { total_amount: 4200 } }).get('locale'), 'en')
+  assert.equal(orderForm({ customer, items: [kurta], quote: { total_amount: 4200 }, locale: 'fr' }).get('locale'), 'en')
+})
+
 test('incomplete add-ons, unsupported reference images and excessive bookings fail before submission', () => {
   assert.throws(() => checkoutCart([{ ...kurta, isAddon: true }]), /remove/)
   assert.throws(() => checkoutCart(Array(6).fill(firstBooking)), /up to/)

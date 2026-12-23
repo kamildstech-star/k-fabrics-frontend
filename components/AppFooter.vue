@@ -1,6 +1,11 @@
 <script setup lang="ts">
 const { email, emailHref, whatsapp, whatsappNumber, instagram, supportHours } = useStoreContact()
 const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question about your collection.'))
+// Cookie-settings link only matters when analytics IDs are configured;
+// the choice can then be changed any time (consent banner reopens).
+const analytics = useAnalytics()
+const showCookieSettings = ref(false)
+onMounted(() => { showCookieSettings.value = analytics.configured.value })
 </script>
 
 <template>
@@ -104,7 +109,7 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
               {{ $tr(supportHours) }}
             </p>
             <p v-if="chatUrl">
-              <a :href="chatUrl" target="_blank" rel="noopener noreferrer" class="text-brand-gold font-medium hover:underline">
+              <a :href="chatUrl" target="_blank" rel="noopener noreferrer" data-analytics-location="footer" class="text-brand-gold font-medium hover:underline">
                 {{ $tr("WhatsApp") }}: <span dir="ltr">+92 329 4281571</span>
               </a>
             </p>
@@ -133,6 +138,14 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
           <NuxtLink to="/policies/shipping" class="hover:text-brand-charcoal transition-colors">
             {{ $tr("Shipping Policy") }}
           </NuxtLink>
+          <button
+            v-if="showCookieSettings"
+            type="button"
+            class="uppercase tracking-wider hover:text-brand-charcoal transition-colors"
+            @click="analytics.openSettings()"
+          >
+            {{ $tr("Cookie settings") }}
+          </button>
         </div>
       </div>
     </div>
@@ -144,6 +157,7 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
       target="_blank"
       rel="noopener noreferrer"
       class="fixed bottom-6 end-6 z-40 bg-[#08783D] text-white p-3.5 rounded-full shadow-xl hover:scale-105 transition-all duration-300 flex items-center justify-center group"
+      data-analytics-location="floating_button"
       :aria-label="$tr('Chat on WhatsApp with K. Fabrics concierge')"
     >
       <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">

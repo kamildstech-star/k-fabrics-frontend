@@ -1,5 +1,6 @@
 import type { CartItem, CustomFittingMeasurements } from '../stores/cart'
 import type { AdvanceStatus, PaymentInstructions, PaymentSubmission } from './advance-payment'
+import { botCheckFields } from './bot-check.ts'
 import type { OrderReceipt } from './order-receipt'
 
 type Money = number | string
@@ -200,6 +201,11 @@ export function orderForm(input: {
   quote: CheckoutQuote
   coupon?: string
   verificationToken?: string
+  /** Current storefront language; the backend stores it on the order and
+   *  sends email/WhatsApp notifications in that language (en|ur). */
+  locale?: 'en' | 'ur'
+  /** Guest-checkout bot check; see utils/bot-check.ts. */
+  botCheck?: { honeypot?: string; formStartedAt?: number; captchaToken?: string }
 }) {
   const { body, bookings } = checkoutCart(input.items, input.coupon)
   const form = new FormData()
@@ -208,7 +214,17 @@ export function orderForm(input: {
     if (trimmed) form.append(key, trimmed)
   }
   form.append('expected_total_amount', Number(input.quote.total_amount).toFixed(2))
+  // Notification language for the order; anything but Urdu is English,
+  // matching the storefront's own default.
+  form.append('locale', input.locale === 'ur' ? 'ur' : 'en')
   if (input.verificationToken) form.append('verification_token', input.verificationToken)
+  // Bot-check fields are always present (empty when CAPTCHA is off / the
+  // honeypot is untouched, which is the normal human case) so the backend
+  // contract is identical with or without CAPTCHA configured.
+  const botCheck = botCheckFields(input.botCheck ?? {})
+  form.append('website', botCheck.website)
+  form.append('form_started_at', botCheck.form_started_at)
+  form.append('captcha_token', botCheck.captcha_token)
   if (body.items.length) form.append('items', JSON.stringify(body.items))
   if (input.coupon) form.append('coupon_code', input.coupon)
   if (body.standalone_stitchings.length) {

@@ -325,11 +325,23 @@ const reviews = computed(() => reviewsResponse.value?.data || [])
 const reviewsMeta = computed(() => reviewsResponse.value?.meta || { average_rating: null, total_reviews: 0, distribution: { 5: 0, 4: 0, 3: 0, 2: 0, 1: 0 } })
 const relatedProducts = computed(() => relatedResponse.value?.data || [])
 
-// Record product view into Recently Viewed & fire ViewContent Pixel
+// Record product view into Recently Viewed & fire view_item (consent-gated,
+// catalog data only — slug + price, nothing personal).
+const analytics = useAnalytics()
+let viewedProductId: number | undefined
 watch(
   product,
   (p) => {
     if (p) {
+      if (import.meta.client && viewedProductId !== p.id) {
+        viewedProductId = p.id
+        const price = Number(p.sale_price ?? p.base_price)
+        analytics.track('view_item', {
+          currency: 'PKR',
+          ...(Number.isFinite(price) ? { value: price } : {}),
+          items: [{ item_id: p.slug, ...(Number.isFinite(price) ? { price } : {}), quantity: 1 }],
+        })
+      }
       const primaryMedia = primaryProductMedia(p)
       recordView({
         id: p.id,

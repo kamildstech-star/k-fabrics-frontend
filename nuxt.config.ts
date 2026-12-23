@@ -49,10 +49,16 @@ export default defineNuxtConfig({
       // Mirror of the build-time allowlist so ProductImage knows which
       // remote hosts IPX will accept. Keep in sync via the same env vars.
       imageDomains: imageDomains.join(','),
-      // Analytics scaffold: empty = never loads. See utils/analytics.ts;
-      // a consent banner is required before enabling in production.
+      // Analytics: empty = never loads and no consent banner shows.
+      // With IDs set, GA4/Meta load only after visitor consent.
+      // See utils/analytics.ts.
       ga4Id: '',
       metaPixelId: '',
+      // Guest-checkout CAPTCHA: empty site key = no widget, no script,
+      // checkout unchanged. Provider: turnstile | hcaptcha | recaptcha.
+      // The matching secret key belongs ONLY in the backend env.
+      captchaProvider: 'turnstile',
+      captchaSiteKey: '',
     },
   },
 
