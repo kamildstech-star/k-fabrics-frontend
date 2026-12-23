@@ -3,6 +3,7 @@ import { apiError, apiStatus } from '~/utils/api-error'
 import { expiredCodCopy, formatPakistanDeadline, pendingCodDeadlineCopy } from '~/utils/checkout-localization'
 import { formatPrice } from '~/utils/checkout'
 import type { OrderTracking } from '~/utils/checkout'
+import { normalizeAdvancePayment } from '~/utils/advance-payment'
 import type { OrderReceipt } from '~/utils/order-receipt'
 import { useAuthStore } from '~/stores/auth'
 
@@ -38,6 +39,10 @@ const codDeadline = computed(() => result.value?.order_status === 'pending'
   ? formatPakistanDeadline(result.value.cod_confirmation_expires_at) : '')
 const codExpired = computed(() => result.value?.order_status === 'cancelled'
   && result.value.cancellation_reason_code === 'cod_confirmation_expired')
+const advanceInfo = computed(() => normalizeAdvancePayment(result.value))
+const showAdvancePanel = computed(() => Boolean(result.value)
+  && !['cancelled', 'returned'].includes(result.value!.order_status)
+  && ((advanceInfo.value.advanceDue ?? 0) > 0 || advanceInfo.value.advanceStatus || advanceInfo.value.submission))
 const formattedDate = computed(() => {
   if (!result.value?.created_at) return ''
   return new Intl.DateTimeFormat('en-PK', { dateStyle: 'medium', timeZone: 'Asia/Karachi' }).format(new Date(result.value.created_at))
@@ -136,7 +141,15 @@ onMounted(() => {
           {{ $tr(pendingCodDeadlineCopy, { deadline: codDeadline }) }}
         </p>
         <p v-else-if="codExpired" class="border border-brand-border bg-brand-cream p-3">{{ $tr(expiredCodCopy) }}</p>
-        <div v-if="result.bank_balance" class="space-y-2 border-t border-brand-border pt-4">
+        <AdvancePaymentPanel
+          v-if="showAdvancePanel"
+          :order-number="result.order_number"
+          :tracking-token="receiptCode"
+          :source="result"
+          :total="result.total_amount"
+          @submitted="data => { if (data && typeof data === 'object' && result) Object.assign(result, data) }"
+        />
+        <div v-else-if="result.bank_balance" class="space-y-2 border-t border-brand-border pt-4">
           <h3 class="font-semibold">{{ $tr("Bank transfer balance") }}</h3>
           <template v-if="result.bank_balance.advance_remaining > 0 || result.bank_balance.balance_remaining > 0">
             <dl class="grid grid-cols-2 gap-2">

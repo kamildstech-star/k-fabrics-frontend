@@ -185,7 +185,7 @@ const formatPrice = (value: number) => {
             class="p-3 bg-brand-cream border border-brand-gold/40 text-[11px] text-brand-charcoal leading-relaxed"
           >
             <span class="font-semibold text-brand-gold uppercase tracking-wider block mb-0.5">{{ $tr("Custom Tailoring Notice") }}</span>
-            {{ $tr("Checkout will show the exact advance and available payment instructions. For privacy, tailoring measurements and reference photos are not saved if you reload or close this tab.") }}
+            {{ $tr("Custom fit orders take a 30% advance by JazzCash, Easypaisa or bank transfer, with the remaining 70% cash on delivery. Checkout will show the exact amounts and payment instructions. For privacy, tailoring measurements and reference photos are not saved if you reload or close this tab.") }}
           </div>
 
           <!-- Price Calculation -->

@@ -1,4 +1,5 @@
 import type { CartItem, CustomFittingMeasurements } from '../stores/cart'
+import type { AdvanceStatus, PaymentInstructions, PaymentSubmission } from './advance-payment'
 import type { OrderReceipt } from './order-receipt'
 
 type Money = number | string
@@ -16,6 +17,9 @@ export interface CheckoutQuote {
   total_amount: Money
   advance_due: Money
   balance_due: Money
+  advance_status?: AdvanceStatus | null
+  payment_instructions?: PaymentInstructions | string | null
+  payment_submission?: PaymentSubmission | null
   requires_deposit: boolean
   has_tailoring: boolean
   checkout_block_reason: string | null
@@ -35,7 +39,9 @@ export interface PlacedOrder {
   total_amount: Money
   advance_due?: Money | null
   balance_due?: Money | null
-  payment_instructions?: string | null
+  advance_status?: AdvanceStatus | null
+  payment_instructions?: PaymentInstructions | string | null
+  payment_submission?: PaymentSubmission | null
   next_payment_amount?: Money | null
   next_payment_type?: 'advance' | 'balance' | null
 }
@@ -50,6 +56,12 @@ export interface OrderTracking {
   tracking_number?: string | null
   created_at: string
   stitching_requests: Array<{ request_type: string; status: string }>
+  total_amount?: Money | null
+  advance_due?: Money | null
+  balance_due?: Money | null
+  advance_status?: AdvanceStatus | null
+  payment_instructions?: PaymentInstructions | string | null
+  payment_submission?: PaymentSubmission | null
   bank_balance?: { advance_remaining: number; balance_remaining: number } | null
 }
 
