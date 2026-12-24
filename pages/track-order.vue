@@ -102,7 +102,7 @@ onMounted(() => {
 <template>
   <div class="bg-brand-white min-h-screen py-10 sm:py-16">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-      <nav :aria-label="$tr('Breadcrumb')" class="flex items-center gap-2 text-xs uppercase text-brand-muted">
+      <nav :aria-label="$tr('Breadcrumb')" class="flex items-center gap-2 text-[13px] uppercase text-brand-muted">
         <NuxtLink to="/">{{ $tr("Home") }}</NuxtLink><span aria-hidden="true">/</span>
         <span class="font-semibold text-brand-charcoal" aria-current="page">{{ $tr("Track order") }}</span>
       </nav>

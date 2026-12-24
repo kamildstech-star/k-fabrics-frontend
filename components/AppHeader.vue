@@ -2,6 +2,7 @@
 import { useCartStore } from '~/stores/cart'
 import { useAuthStore } from '~/stores/auth'
 import { useWishlistStore } from '~/stores/wishlist'
+import { safeRedirectPath } from '~/utils/auth-redirect'
 
 const { $storefrontLanguage: { isUrdu, toggle: toggleLanguage } } = useNuxtApp()
 const cart = useCartStore()
@@ -23,6 +24,13 @@ onMounted(() => {
   desktopViewport.addEventListener('change', onViewportChange)
 })
 onBeforeUnmount(() => desktopViewport?.removeEventListener('change', onViewportChange))
+const route = useRoute()
+// Guests who tap Sign In come back to the page they were on afterwards.
+const accountLocation = computed(() => {
+  if (auth.isAuthenticated) return '/account'
+  const redirect = safeRedirectPath(route.fullPath, '')
+  return redirect && redirect !== '/' ? { path: '/login', query: { redirect } } : '/login'
+})
 const { whatsapp } = useStoreContact()
 const chatUrl = computed(() => whatsapp())
 </script>
@@ -30,7 +38,7 @@ const chatUrl = computed(() => whatsapp())
 <template>
   <header class="sticky top-0 z-40 bg-brand-white border-b border-brand-border">
     <!-- Top Announcement Bar -->
-    <div class="bg-brand-charcoal text-white text-[11px] py-2 px-4 text-center text-center tracking-wider font-light flex items-center justify-center">
+    <div class="bg-brand-charcoal text-white text-[13px] py-2.5 px-4 text-center text-center tracking-wider font-light flex items-center justify-center">
       <span>{{ $tr("Flat Rs. 300 delivery to selected major cities in Pakistan") }}</span>
     </div>
 
@@ -41,7 +49,7 @@ const chatUrl = computed(() => whatsapp())
         <button
           id="mobile-navigation-trigger"
           type="button"
-          class="-ms-1 p-1.5 text-brand-charcoal"
+          class="-ms-1 grid h-11 w-11 shrink-0 place-items-center text-brand-charcoal"
           :aria-label="$tr('Open navigation menu')"
           aria-haspopup="dialog"
           aria-controls="mobile-navigation-dialog"
@@ -76,10 +84,10 @@ const chatUrl = computed(() => whatsapp())
       <!-- Center Luxury Serif Logo -->
       <div class="min-w-0 text-center">
         <NuxtLink to="/" class="inline-block">
-          <span class="whitespace-nowrap font-serif text-base min-[360px]:text-2xl sm:text-3xl font-bold tracking-luxury text-brand-charcoal uppercase select-none" lang="en" dir="ltr">
+          <span class="whitespace-nowrap font-serif text-[15px] min-[430px]:text-2xl sm:text-3xl font-bold tracking-[0.08em] min-[430px]:tracking-luxury text-brand-charcoal uppercase select-none" lang="en" dir="ltr">
             K. Fabrics
           </span>
-          <span class="block whitespace-nowrap text-[7px] min-[360px]:text-[8px] tracking-[0.12em] min-[360px]:tracking-[0.3em] uppercase text-brand-muted -mt-1 font-sans">
+          <span class="hidden whitespace-nowrap text-[10px] tracking-[0.28em] uppercase text-brand-muted -mt-1 font-sans min-[430px]:block">
             {{ $tr("Minimalist Luxury") }}
           </span>
         </NuxtLink>
@@ -102,7 +110,7 @@ const chatUrl = computed(() => whatsapp())
         <button
           id="site-search-trigger"
           type="button"
-          class="p-1.5 transition-colors hover:text-brand-gold"
+          class="grid h-11 w-11 shrink-0 place-items-center transition-colors hover:text-brand-gold"
           :aria-label="$tr('Search collection')"
           aria-haspopup="dialog"
           aria-controls="storefront-search-dialog"
@@ -117,7 +125,7 @@ const chatUrl = computed(() => whatsapp())
         <!-- Wishlist Link with Live Counter -->
         <NuxtLink
           to="/wishlist"
-          class="relative flex items-center p-1.5 transition-colors hover:text-brand-gold"
+          class="relative grid h-11 w-11 shrink-0 place-items-center transition-colors hover:text-brand-gold"
           :aria-label="$tr('Saved Wishlist')"
         >
           <svg
@@ -130,7 +138,7 @@ const chatUrl = computed(() => whatsapp())
           </svg>
           <span
             v-if="wishlist.totalItems > 0"
-            class="absolute -top-1.5 end-0 bg-brand-charcoal text-white text-[9px] w-4 h-4 rounded-full flex items-center justify-center font-bold"
+            class="absolute top-0 end-0 bg-brand-charcoal text-white text-[11px] min-w-5 h-5 px-0.5 rounded-full flex items-center justify-center font-bold"
           >
             {{ wishlist.totalItems }}
           </span>
@@ -138,22 +146,22 @@ const chatUrl = computed(() => whatsapp())
 
         <!-- Account Link -->
         <NuxtLink
-          :to="auth.isAuthenticated ? '/account' : '/login'"
-          class="flex items-center space-x-1 rtl:space-x-reverse p-1.5 transition-colors hover:text-brand-gold"
+          :to="accountLocation"
+          class="hidden h-11 min-w-11 shrink-0 items-center justify-center space-x-1 rtl:space-x-reverse transition-colors hover:text-brand-gold min-[430px]:flex"
           :aria-label="auth.isAuthenticated ? $tr('Customer Account') : $tr('Sign In')"
           :title="auth.isAuthenticated ? $tr('Signed in as {arg0}', { arg0: auth.userName }) : $tr('Sign In')"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
           </svg>
-          <span v-if="auth.isAuthenticated" class="hidden xl:inline text-[11px] font-medium tracking-wider text-brand-charcoal max-w-[80px] truncate">
+          <span v-if="auth.isAuthenticated" class="hidden xl:inline text-[13px] font-medium tracking-wider text-brand-charcoal max-w-[80px] truncate">
             {{ auth.userName.split(' ')[0] }}
           </span>
         </NuxtLink>
 
         <!-- Shopping Bag Trigger with Live Counter -->
         <button
-          class="relative flex items-center p-1.5 transition-colors hover:text-brand-gold"
+          class="relative grid h-11 w-11 shrink-0 place-items-center transition-colors hover:text-brand-gold"
           id="site-cart-trigger"
           type="button"
           :aria-label="$tr('Open shopping bag')"
@@ -167,7 +175,7 @@ const chatUrl = computed(() => whatsapp())
           </svg>
           <span
             v-if="cart.totalItems > 0"
-            class="absolute -top-1.5 end-0 bg-brand-gold text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold"
+            class="absolute top-0 end-0 bg-brand-gold text-white text-[11px] min-w-5 h-5 px-0.5 rounded-full flex items-center justify-center font-bold"
           >
             {{ cart.totalItems }}
           </span>
@@ -197,7 +205,7 @@ const chatUrl = computed(() => whatsapp())
             <h2 id="mobile-navigation-title" class="font-serif text-lg font-bold tracking-luxury text-brand-charcoal">{{ $tr("Menu") }}</h2>
             <button
               type="button"
-              class="p-2 text-brand-charcoal"
+              class="grid h-11 w-11 place-items-center text-brand-charcoal"
               :aria-label="$tr('Close menu')"
               data-dialog-initial-focus
               @click="closeMobileMenu"
@@ -209,7 +217,7 @@ const chatUrl = computed(() => whatsapp())
           </div>
 
           <!-- Nav Items -->
-          <nav :aria-label="$tr('Mobile navigation')" class="flex flex-col space-y-5 py-6 text-sm font-medium uppercase tracking-luxury">
+          <nav :aria-label="$tr('Mobile navigation')" class="flex flex-col py-4 text-sm font-medium uppercase tracking-luxury [&>a]:flex [&>a]:min-h-11 [&>a]:items-center">
             <NuxtLink
               to="/shop?sort=newest"
               class="text-brand-charcoal hover:text-brand-gold transition-colors"
@@ -244,7 +252,7 @@ const chatUrl = computed(() => whatsapp())
               @click="mobileMenuOpen = false"
             >
               <span>{{ $tr("Custom Stitching") }}</span>
-              <span class="text-[9px] bg-brand-gold text-white px-1.5 py-0.2 tracking-normal">{{ $tr("Bespoke") }}</span>
+              <span class="text-xs bg-brand-gold text-white px-1.5 py-0.2 tracking-normal">{{ $tr("Bespoke") }}</span>
             </NuxtLink>
             <NuxtLink
               to="/track-order"
@@ -264,7 +272,7 @@ const chatUrl = computed(() => whatsapp())
               </span>
             </NuxtLink>
             <NuxtLink
-              :to="auth.isAuthenticated ? '/account' : '/login'"
+              :to="accountLocation"
               class="text-brand-charcoal hover:text-brand-gold transition-colors font-semibold"
               @click="mobileMenuOpen = false"
             >

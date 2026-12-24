@@ -113,7 +113,7 @@ onBeforeUnmount(stopSearch)
               <label for="global-catalog-search" class="block font-semibold text-sm">{{ $tr("Product search") }}</label>
               <div class="flex flex-wrap gap-2">
                 <input id="global-catalog-search" ref="searchInput" v-model="query" type="search" :maxlength="searchMaxLength"
-                  :placeholder="$tr('Try a product, fabric or color')" autocomplete="off" class="grow w-full sm:w-auto sm:min-w-0 px-3 py-2 border border-brand-border bg-white"
+                  :placeholder="$tr('Try a product, fabric or color')" autocomplete="off" class="grow w-full min-h-11 sm:w-auto sm:min-w-0 px-3.5 py-3 text-base border border-brand-border bg-white"
                   aria-describedby="global-search-help" data-dialog-initial-focus>
                 <button type="submit" class="search-primary" :disabled="!canSearch">{{ $tr("Search") }}</button>
                 <button v-if="query" type="button" class="search-button" @click="clearSearch">{{ $tr("Clear") }}</button>
@@ -132,7 +132,7 @@ onBeforeUnmount(stopSearch)
                 <p role="status" class="text-sm">{{ $tr(results.length === 1 ? "{count} quick match" : "{count} quick matches", { count: results.length }) }}</p>
                 <ul class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
                   <li v-for="item in results" :key="item.id" class="min-w-0">
-                    <NuxtLink :to="`/products/${encodeURIComponent(item.slug)}`" class="flex items-center gap-3 min-w-0 border border-brand-border bg-brand-cream/30 p-2 hover:border-brand-charcoal" @click="close">
+                    <NuxtLink :to="`/products/${encodeURIComponent(item.slug)}`" class="flex min-h-11 items-center gap-3 min-w-0 border border-brand-border bg-brand-cream/30 p-2.5 hover:border-brand-charcoal" @click="close">
                       <ProductImage v-if="primaryProductMedia(item)" :src="primaryProductMedia(item)" :alt="primaryProductMedia(item)?.altText || item.name" purpose="thumb" loading="lazy" :width="48" :height="60" sizes="48px" class="w-12 h-[60px] object-cover shrink-0" />
                       <span class="min-w-0">
                         <span class="block break-words font-semibold">{{ item.name }}</span>
@@ -141,7 +141,7 @@ onBeforeUnmount(stopSearch)
                     </NuxtLink>
                   </li>
                 </ul>
-                <NuxtLink :to="{ path: '/shop', query: { search: term } }" class="inline-block underline font-semibold" @click="close">{{ $tr("View all search results") }}</NuxtLink>
+                <NuxtLink :to="{ path: '/shop', query: { search: term } }" class="inline-flex min-h-11 items-center underline font-semibold" @click="close">{{ $tr("View all search results") }}</NuxtLink>
               </template>
             </div>
           </div>
@@ -151,7 +151,7 @@ onBeforeUnmount(stopSearch)
 </template>
 
 <style scoped>
-.search-button { @apply border border-brand-charcoal bg-white px-3 py-2 text-sm text-brand-charcoal; }
-.search-primary { @apply border border-brand-charcoal bg-brand-charcoal px-3 py-2 text-sm text-white disabled:opacity-50; }
+.search-button { @apply inline-flex min-h-11 items-center justify-center border border-brand-charcoal bg-white px-4 py-2.5 text-sm font-medium text-brand-charcoal; }
+.search-primary { @apply inline-flex min-h-11 items-center justify-center border border-brand-charcoal bg-brand-charcoal px-5 py-2.5 text-sm font-semibold text-white disabled:opacity-50; }
 :where(button, input, a):focus-visible { outline: 2px solid #202020; outline-offset: 3px; }
 </style>

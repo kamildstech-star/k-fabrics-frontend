@@ -28,7 +28,9 @@ export default defineNuxtConfig({
   css: [
     '@fontsource-variable/playfair-display',
     '@fontsource-variable/plus-jakarta-sans',
-    '@fontsource-variable/noto-sans-arabic',
+    // The Urdu font is NOT loaded globally: plugins/storefront-language.ts
+    // imports it lazily only when Urdu mode is on, so English shoppers on
+    // slow connections never download it.
     '~/assets/css/main.css',
   ],
 

@@ -47,6 +47,12 @@ const hoverMedia = computed(() => {
   const hover = hoverProductMedia(props.product)
   return hover && hover.url !== primaryMedia.value?.url ? hover : null
 })
+// Touch phones never see the hover swap, so do not download that image
+// there at all; only fine-pointer devices that can hover get it.
+const canHover = ref(false)
+onMounted(() => {
+  canHover.value = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+})
 
 const quickAddSize = (size: string) => {
   const { variant, needsColor } = choiceForSize(size)
@@ -92,7 +98,7 @@ const quickAddSize = (size: string) => {
 
         <!-- Secondary Hover Image -->
         <ProductImage
-          v-if="hoverMedia"
+          v-if="hoverMedia && canHover"
           :src="hoverMedia"
           :alt="hoverMedia.altText || product.name"
           purpose="card"
@@ -108,13 +114,13 @@ const quickAddSize = (size: string) => {
       <div class="absolute top-3 start-3 z-20 flex flex-col space-y-1">
         <span
           v-if="pricing.compareAt !== undefined"
-          class="bg-brand-charcoal text-white text-[9px] uppercase tracking-luxury font-semibold px-2 py-0.5"
+          class="bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-semibold px-2 py-0.5"
         >
           {{ $tr("Sale") }}
         </span>
         <span
           v-if="product.is_featured"
-          class="bg-brand-gold text-white text-[9px] uppercase tracking-luxury font-semibold px-2 py-0.5"
+          class="bg-brand-gold text-white text-[13px] uppercase tracking-luxury font-semibold px-2 py-0.5"
         >
           {{ $tr("Featured") }}
         </span>
@@ -123,14 +129,14 @@ const quickAddSize = (size: string) => {
       <!-- Luxury Wishlist Heart Button -->
       <button
         type="button"
-        class="absolute top-3 end-3 z-20 w-8 h-8 rounded-full bg-white/80 hover:bg-white text-brand-charcoal hover:text-brand-gold backdrop-blur-sm transition-all shadow-sm flex items-center justify-center group/btn"
+        class="absolute top-2 end-2 z-20 w-11 h-11 rounded-full bg-white/80 hover:bg-white text-brand-charcoal hover:text-brand-gold backdrop-blur-sm transition-all shadow-sm flex items-center justify-center group/btn"
         :aria-label="isInWishlist ? $tr('Remove from Wishlist') : $tr('Save to Wishlist')"
         :aria-pressed="isInWishlist"
         :title="isInWishlist ? $tr('Saved in Wishlist') : $tr('Add to Wishlist')"
         @click="toggleWishlist"
       >
         <svg
-          class="w-4 h-4 transition-transform group-hover/btn:scale-110"
+          class="w-5 h-5 transition-transform group-hover/btn:scale-110"
           :class="[isInWishlist ? 'fill-brand-gold text-brand-gold' : 'fill-none stroke-current']"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -144,17 +150,17 @@ const quickAddSize = (size: string) => {
         v-if="availableSizes.length"
         role="group"
         :aria-label="$tr('Quick add {arg0}', { arg0: product.name })"
-        class="absolute bottom-0 inset-x-0 z-20 border-t border-brand-border bg-brand-white/95 p-2 backdrop-blur-sm transition-transform duration-300 [@media(hover:hover)]:translate-y-full [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-focus-within:translate-y-0"
+        class="absolute bottom-0 inset-x-0 z-20 border-t border-brand-border bg-brand-white/95 p-1.5 backdrop-blur-sm transition-transform duration-300 [@media(hover:hover)]:translate-y-full [@media(hover:hover)]:group-hover:translate-y-0 [@media(hover:hover)]:group-focus-within:translate-y-0"
       >
-        <p class="text-[10px] uppercase tracking-luxury text-brand-muted text-center mb-1.5 font-medium">
+        <p class="text-[13px] uppercase tracking-luxury text-brand-muted text-center mb-1.5 font-medium">
           {{ $tr("Quick Add") }}
         </p>
-        <div class="flex items-center justify-center gap-1.5 flex-wrap">
+        <div class="flex items-center justify-center gap-1 flex-wrap">
           <button
             v-for="size in availableSizes"
             :key="size"
             type="button"
-            class="min-h-[28px] text-[10px] font-medium border border-brand-border hover:border-brand-charcoal hover:bg-brand-charcoal hover:text-white px-2 py-1 transition-colors min-w-[28px]"
+            class="min-h-11 min-w-11 text-sm font-medium border border-brand-border hover:border-brand-charcoal hover:bg-brand-charcoal hover:text-white px-2.5 py-1.5 transition-colors"
             :aria-label="choiceForSize(size).needsColor ? $tr('Choose options for size {arg0}', { arg0: size }) : $tr('Add size {arg0} to bag', { arg0: size })"
             @click="quickAddSize(size)"
           >
@@ -167,24 +173,24 @@ const quickAddSize = (size: string) => {
     <!-- Product Text Meta -->
     <div class="pt-3 pb-1 flex flex-col">
       <!-- Fabric and Piece Meta -->
-      <span class="text-[10px] uppercase tracking-luxury text-brand-muted font-medium mb-1">
+      <span class="text-[13px] uppercase tracking-luxury text-brand-muted font-medium mb-1">
         {{ product.fabric_type }} · {{ product.piece_type }}
       </span>
 
       <!-- Title -->
       <NuxtLink
         :to="productLocation"
-        class="font-serif text-sm font-medium text-brand-charcoal hover:text-brand-gold transition-colors line-clamp-1 mb-1"
+        class="font-serif text-base font-medium text-brand-charcoal hover:text-brand-gold transition-colors line-clamp-2 mb-1"
       >
         {{ product.name }}
       </NuxtLink>
 
       <!-- Represent the actual purchasable option prices, not a universal base offer. -->
       <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs">
-        <span class="font-medium text-brand-charcoal text-sm">
+        <span class="font-semibold text-brand-charcoal text-base">
           {{ pricing.low !== pricing.high ? $tr("From {arg0}", { arg0: formatPrice(pricing.low) }) : formatPrice(pricing.low) }}
         </span>
-        <del v-if="pricing.compareAt !== undefined" class="text-brand-muted text-xs">
+        <del v-if="pricing.compareAt !== undefined" class="text-brand-muted text-sm">
           <span class="sr-only">{{ $tr("Original price") }} </span>{{ formatPrice(pricing.compareAt) }}
         </del>
       </div>

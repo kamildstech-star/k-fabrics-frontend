@@ -1,7 +1,65 @@
 <script setup lang="ts">
 import { useCartStore } from '~/stores/cart'
+import { useAuthStore } from '~/stores/auth'
+import { checkoutCart } from '~/utils/checkout'
+import type { CheckoutQuote } from '~/utils/checkout'
+import { applyQuotePrices, cartQuoteFingerprint } from '~/utils/cart-revalidation'
 
 const cart = useCartStore()
+const auth = useAuthStore()
+
+// The bag persists in localStorage, so prices can go stale. Every time the
+// drawer opens (and when quantities change inside it) the bag is re-quoted
+// against the same endpoint checkout uses, so the drawer total — flat
+// Rs. 300 shipping included — matches checkout instead of old saved prices.
+const revalidating = ref(false)
+const revalidateError = ref(false)
+const pricesUpdated = ref(false)
+let lastQuotedFingerprint = ''
+let revalidateRun = 0
+let revalidateTimer: ReturnType<typeof setTimeout> | undefined
+
+async function revalidateBag(force = false) {
+  if (!cart.items.length) return
+  const fingerprint = cartQuoteFingerprint(cart.items)
+  if (!force && fingerprint === lastQuotedFingerprint) return
+  const run = ++revalidateRun
+  revalidating.value = true
+  revalidateError.value = false
+  try {
+    const { body } = checkoutCart(cart.items)
+    const response = await auth.apiFetch<{ data: CheckoutQuote }>('/checkout/quote', {
+      method: 'POST', body, retry: false,
+    })
+    if (run !== revalidateRun) return
+    const quote = response.data
+    if (!quote || !Array.isArray(quote.items)) throw new Error('Quote unavailable')
+    const { items, changed } = applyQuotePrices(cart.items, quote)
+    if (changed) {
+      cart.items = items
+      cart.persist()
+      pricesUpdated.value = true
+    }
+    lastQuotedFingerprint = cartQuoteFingerprint(cart.items)
+  } catch {
+    if (run === revalidateRun) revalidateError.value = true
+  } finally {
+    if (run === revalidateRun) revalidating.value = false
+  }
+}
+
+watch(() => cart.isOpen, (open) => {
+  if (open) {
+    pricesUpdated.value = false
+    void revalidateBag()
+  }
+})
+watch(() => cartQuoteFingerprint(cart.items), () => {
+  if (!cart.isOpen) return
+  clearTimeout(revalidateTimer)
+  revalidateTimer = setTimeout(() => void revalidateBag(), 350)
+})
+onBeforeUnmount(() => clearTimeout(revalidateTimer))
 const { dialog, focusInitial, onCancel, onKeydown } = useStorefrontDialog(
   () => cart.isOpen, () => cart.closeCart(), '#site-cart-trigger',
 )
@@ -44,7 +102,7 @@ const formatPrice = (value: number) => {
           </div>
           <button
             type="button"
-            class="text-brand-charcoal hover:text-brand-gold transition-colors p-2"
+            class="grid h-11 w-11 place-items-center text-brand-charcoal hover:text-brand-gold transition-colors"
             :aria-label="$tr('Close bag')"
             data-dialog-initial-focus
             @click="cart.closeCart()"
@@ -55,7 +113,7 @@ const formatPrice = (value: number) => {
           </button>
         </div>
 
-        <div class="shrink-0 border-b border-brand-border bg-brand-cream px-4 py-3 text-xs sm:px-6">
+        <div class="shrink-0 border-b border-brand-border bg-brand-cream px-4 py-3 text-sm sm:px-6">
           {{ $tr("Flat Rs. 300 delivery on every order to selected major cities in Pakistan.") }}
           <NuxtLink to="/policies/shipping" class="underline ms-1" @click="cart.closeCart()">{{ $tr("Shipping & Delivery") }}</NuxtLink>
         </div>
@@ -70,10 +128,10 @@ const formatPrice = (value: number) => {
               </svg>
             </div>
             <p class="font-serif text-lg text-brand-charcoal mb-2">{{ $tr("Your Bag is Empty") }}</p>
-            <p class="text-xs text-brand-muted max-w-xs mb-6">{{ $tr("Discover our latest Pret collection or book custom bespoke stitching tailored to your measurements.") }}</p>
+            <p class="text-sm text-brand-muted max-w-xs mb-6">{{ $tr("Discover our latest Pret collection or book custom bespoke stitching tailored to your measurements.") }}</p>
             <NuxtLink
               to="/shop"
-              class="inline-block px-8 py-3 bg-brand-charcoal text-white text-xs uppercase tracking-luxury hover:bg-brand-gold transition-colors duration-200"
+              class="inline-block px-8 py-3 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury hover:bg-brand-gold transition-colors duration-200"
               @click="cart.closeCart()"
             >
               {{ $tr("Explore Collection") }}
@@ -117,12 +175,12 @@ const formatPrice = (value: number) => {
             <div class="flex min-w-0 flex-1 flex-col justify-between">
               <div>
                 <div class="flex items-start justify-between">
-                  <h3 class="font-serif text-sm font-medium text-brand-charcoal line-clamp-1">
+                  <h3 class="font-serif text-base font-medium text-brand-charcoal line-clamp-2">
                     {{ item.name }}
                   </h3>
                   <button
                     type="button"
-                    class="ms-0.5 shrink-0 p-1.5 text-brand-muted transition-colors hover:text-red-700"
+                    class="ms-0.5 grid h-11 w-11 shrink-0 place-items-center text-brand-muted transition-colors hover:text-red-700"
                     :aria-label="$tr('Remove {arg0} from your bag', { arg0: item.name })"
                     @click="restoreFocusIfRemoved(() => cart.removeItem(item.id))"
                   >
@@ -133,18 +191,18 @@ const formatPrice = (value: number) => {
                 </div>
 
                 <!-- Attributes -->
-                <div class="text-xs text-brand-muted mt-1 space-x-2 rtl:space-x-reverse">
+                <div class="text-sm text-brand-muted mt-1 space-x-2 rtl:space-x-reverse">
                   <span v-if="item.size" class="border border-brand-border px-1.5 py-0.5">{{ $tr("Size:") }} {{ item.size }}</span>
                   <span v-if="item.color">{{ item.color }}</span>
                 </div>
 
                 <!-- Custom Fitting Tag -->
-                <div v-if="item.customFitting" class="mt-2 inline-flex items-center space-x-1 rtl:space-x-reverse text-[10px] uppercase font-medium tracking-wider text-brand-gold bg-brand-gold/10 px-2 py-0.5 border border-brand-gold/30">
+                <div v-if="item.customFitting" class="mt-2 inline-flex items-center space-x-1 rtl:space-x-reverse text-[13px] uppercase font-medium tracking-wider text-brand-gold bg-brand-gold/10 px-2 py-0.5 border border-brand-gold/30">
                   <span>{{ $tr("Custom Fitted") }}</span>
                 </div>
 
                 <!-- Standalone Tailoring Tag -->
-                <div v-if="item.type === 'stitching'" class="mt-2 text-[10px] text-brand-muted space-y-0.5">
+                <div v-if="item.type === 'stitching'" class="mt-2 text-xs text-brand-muted space-y-0.5">
                   <p v-if="item.estimatedDays">{{ $tr("Turnaround:") }} {{ item.estimatedDays }} {{ $tr("days") }}</p>
                   <p v-if="item.neckStyle">{{ $tr("Neck:") }} {{ item.neckStyle }}</p>
                 </div>
@@ -156,18 +214,18 @@ const formatPrice = (value: number) => {
                 <div v-if="item.type === 'product' && !item.customFitting" class="flex items-center border border-brand-border">
                   <button
                     type="button"
-                    class="min-h-7 min-w-7 px-2 py-1 text-xs text-brand-charcoal hover:bg-brand-cream transition-colors"
+                    class="min-h-11 min-w-11 px-2 py-1 text-base text-brand-charcoal hover:bg-brand-cream transition-colors"
                     :aria-label="$tr('Decrease quantity of {arg0}', { arg0: item.name })"
                     @click="restoreFocusIfRemoved(() => cart.updateQuantity(item.id, -1))"
                   >
                     -
                   </button>
-                  <span class="px-2 py-1 text-xs font-medium text-brand-charcoal min-w-[24px] text-center">
+                  <span class="px-2 py-1 text-base font-medium text-brand-charcoal min-w-[32px] text-center">
                     {{ item.quantity }}
                   </span>
                   <button
                     type="button"
-                    class="min-h-7 min-w-7 px-2 py-1 text-xs text-brand-charcoal hover:bg-brand-cream transition-colors"
+                    class="min-h-11 min-w-11 px-2 py-1 text-base text-brand-charcoal hover:bg-brand-cream transition-colors"
                     :aria-label="$tr('Increase quantity of {arg0}', { arg0: item.name })"
                     @click="cart.updateQuantity(item.id, 1)"
                   >
@@ -178,7 +236,7 @@ const formatPrice = (value: number) => {
                   {{ $tr("Bespoke Stitching") }}
                 </div>
 
-                <div class="text-sm font-medium text-brand-charcoal">
+                <div class="text-base font-semibold text-brand-charcoal">
                   {{ formatPrice(item.price * item.quantity) }}
                 </div>
               </div>
@@ -194,23 +252,30 @@ const formatPrice = (value: number) => {
           <!-- Custom fit advance notice -->
           <div
             v-if="cart.hasTailoring"
-            class="p-3 bg-brand-cream border border-brand-gold/40 text-[11px] text-brand-charcoal leading-relaxed"
+            class="p-3 bg-brand-cream border border-brand-gold/40 text-[13px] text-brand-charcoal leading-relaxed"
           >
             <span class="font-semibold text-brand-gold uppercase tracking-wider block mb-0.5">{{ $tr("Custom Tailoring Notice") }}</span>
             {{ $tr("Custom fit orders take a 30% advance by JazzCash, Easypaisa or bank transfer, with the remaining 70% cash on delivery. Checkout will show the exact amounts and payment instructions. For privacy, tailoring measurements and reference photos are not saved if you reload or close this tab.") }}
           </div>
 
+          <p v-if="revalidating" role="status" class="text-sm text-brand-muted">{{ $tr("Checking latest prices…") }}</p>
+          <div v-else-if="revalidateError" role="alert" class="space-y-2 border border-brand-border bg-brand-cream p-3 text-sm">
+            <p>{{ $tr("We could not check the latest prices. Totals below may change at checkout.") }}</p>
+            <button type="button" class="min-h-11 border border-brand-charcoal bg-white px-4 py-2 font-medium" @click="revalidateBag(true)">{{ $tr("Retry price check") }}</button>
+          </div>
+          <p v-else-if="pricesUpdated" role="status" class="text-sm font-medium text-brand-charcoal">{{ $tr("Prices updated to the latest rates.") }}</p>
+
           <!-- Price Calculation -->
-          <div class="space-y-1.5 text-xs text-brand-muted">
+          <div class="space-y-1.5 text-sm text-brand-muted">
             <div class="flex justify-between">
               <span>{{ $tr("Estimated subtotal") }}</span>
               <span class="text-brand-charcoal font-medium">{{ formatPrice(cart.subtotal) }}</span>
             </div>
             <div class="flex justify-between">
-              <span>{{ $tr("Estimated Shipping") }}</span>
+              <span>{{ $tr("Shipping (flat)") }}</span>
               <span class="text-brand-charcoal">{{ formatPrice(cart.shippingFee) }}</span>
             </div>
-            <div class="border-t border-brand-border pt-2 flex justify-between text-sm font-serif font-bold text-brand-charcoal">
+            <div class="border-t border-brand-border pt-2 flex justify-between text-base font-serif font-bold text-brand-charcoal">
               <span>{{ $tr("Estimated Total") }}</span>
               <span class="font-sans text-brand-charcoal">{{ formatPrice(cart.totalAmount) }}</span>
             </div>
@@ -220,14 +285,14 @@ const formatPrice = (value: number) => {
           <div class="space-y-2 pt-2">
             <NuxtLink
               to="/checkout"
-              class="block w-full text-center py-3.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors duration-200"
+              class="flex min-h-12 w-full items-center justify-center text-center py-3.5 bg-brand-charcoal text-white text-sm uppercase tracking-luxury font-semibold hover:bg-brand-gold transition-colors duration-200"
               @click="cart.closeCart()"
             >
               {{ $tr("Proceed to Checkout") }}
             </NuxtLink>
             <button
               type="button"
-              class="block w-full text-center text-xs text-brand-muted hover:text-brand-charcoal underline underline-offset-4 py-1"
+              class="block w-full min-h-11 text-center text-sm text-brand-muted hover:text-brand-charcoal underline underline-offset-4 py-2"
               @click="cart.closeCart()"
             >
               {{ $tr("Continue Shopping") }}

@@ -71,9 +71,90 @@ export interface CheckoutCustomer {
   customer_phone: string
   customer_email: string
   shipping_address: string
+  /** Optional area / nearby landmark; helps the courier find the address. */
+  shipping_area_landmark?: string
   city: string
+  /** Optional second number the courier can call if the main one is busy. */
+  alternate_phone?: string
   notes: string
   payment_method: string
+}
+
+/** Fields that get an inline error under the input on the checkout form. */
+export const checkoutFieldNames = [
+  'customer_name', 'customer_phone', 'alternate_phone', 'customer_email',
+  'shipping_address', 'shipping_area_landmark', 'city', 'notes', 'payment_method',
+] as const
+export type CheckoutFieldName = typeof checkoutFieldNames[number]
+export type CheckoutFieldErrors = Partial<Record<CheckoutFieldName | 'terms', string>>
+
+const phoneDigits = (value: string) => value.replace(/[\s()-]/g, '')
+
+/** Pakistani mobile in local (03xx…) or international (+92 3xx…) form.
+ *  Landlines are accepted too: couriers mainly need a reachable number. */
+export function isValidCheckoutPhone(value: string): boolean {
+  const compact = phoneDigits(value.trim())
+  return /^\+?\d{10,15}$/.test(compact)
+}
+
+/**
+ * Client-side checkout validation, run before anything is sent so every
+ * problem appears under its own field (Urdu + English via $tr) instead of
+ * one collapsed message after a round-trip. The backend still validates;
+ * its 422 field errors are mapped by checkoutFieldErrorsFromApi below.
+ */
+export function validateCheckoutCustomer(
+  customer: CheckoutCustomer,
+  options: { termsAccepted: boolean },
+): CheckoutFieldErrors {
+  const errors: CheckoutFieldErrors = {}
+  if (!customer.customer_name.trim()) errors.customer_name = 'Please enter your full name.'
+  if (!customer.customer_phone.trim()) {
+    errors.customer_phone = 'Please enter your mobile phone number.'
+  } else if (!isValidCheckoutPhone(customer.customer_phone)) {
+    errors.customer_phone = 'Enter a valid mobile number, for example 03XX XXXXXXX.'
+  }
+  const alternate = (customer.alternate_phone ?? '').trim()
+  if (alternate && !isValidCheckoutPhone(alternate)) {
+    errors.alternate_phone = 'Enter a valid alternate phone number, or leave it empty.'
+  } else if (alternate && phoneDigits(alternate) === phoneDigits(customer.customer_phone.trim())) {
+    errors.alternate_phone = 'The alternate number is the same as your mobile number.'
+  }
+  const email = customer.customer_email.trim()
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errors.customer_email = 'Enter a valid email address, or leave it empty.'
+  }
+  if (!customer.shipping_address.trim()) {
+    errors.shipping_address = 'Please enter your street address.'
+  }
+  if (!customer.city.trim()) errors.city = 'Please choose your delivery city.'
+  if (!customer.payment_method.trim()) errors.payment_method = 'Please choose a payment method.'
+  if (!options.termsAccepted) {
+    errors.terms = 'Please tick this box to confirm you agree to the delivery and returns policies.'
+  }
+  return errors
+}
+
+/**
+ * Map a backend 422 `errors` object onto checkout fields so each message
+ * renders under its input. Unknown keys are returned separately so the
+ * page can still show them in the summary alert instead of dropping them.
+ */
+export function checkoutFieldErrorsFromApi(
+  apiErrors: Record<string, string[] | string> | null | undefined,
+): { fieldErrors: CheckoutFieldErrors, otherMessages: string[] } {
+  const fieldErrors: CheckoutFieldErrors = {}
+  const otherMessages: string[] = []
+  for (const [key, value] of Object.entries(apiErrors ?? {})) {
+    const message = Array.isArray(value) ? value[0] : value
+    if (!message) continue
+    if ((checkoutFieldNames as readonly string[]).includes(key)) {
+      fieldErrors[key as CheckoutFieldName] = message
+    } else {
+      otherMessages.push(message)
+    }
+  }
+  return { fieldErrors, otherMessages }
 }
 
 export const formatPrice = (amount: Money) => 'Rs. ' + Number(amount).toLocaleString('en-PK', {
@@ -210,6 +291,7 @@ export function orderForm(input: {
   const { body, bookings } = checkoutCart(input.items, input.coupon)
   const form = new FormData()
   for (const [key, value] of Object.entries(input.customer)) {
+    if (typeof value !== 'string') continue
     const trimmed = value.trim()
     if (trimmed) form.append(key, trimmed)
   }

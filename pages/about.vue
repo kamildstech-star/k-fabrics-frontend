@@ -13,7 +13,7 @@ useSeoMeta({
   <div class="bg-brand-white min-h-screen">
     <!-- Breadcrumb -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-      <nav class="flex items-center space-x-2 rtl:space-x-reverse text-[10px] uppercase tracking-luxury text-brand-muted">
+      <nav class="flex items-center space-x-2 rtl:space-x-reverse text-[13px] uppercase tracking-luxury text-brand-muted">
         <NuxtLink to="/" class="hover:text-brand-charcoal transition-colors">{{ $tr("Home") }}</NuxtLink>
         <span>/</span>
         <span class="text-brand-charcoal font-semibold">{{ $tr("About Us") }}</span>
@@ -22,7 +22,7 @@ useSeoMeta({
 
     <!-- Editorial Hero -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center">
-      <span class="text-[11px] uppercase tracking-[0.3em] text-brand-gold font-semibold block mb-3">
+      <span class="text-[13px] uppercase tracking-[0.3em] text-brand-gold font-semibold block mb-3">
         {{ $tr("The K. Fabrics Atelier") }}
       </span>
       <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl text-brand-charcoal font-normal max-w-4xl mx-auto leading-tight">
@@ -43,13 +43,13 @@ useSeoMeta({
             :width="800" :height="1000" sizes="sm:90vw lg:45vw"
             class="w-full h-full object-cover"
           />
-          <div class="absolute bottom-4 start-4 bg-brand-white/95 px-4 py-2 border border-brand-border text-[10px] uppercase tracking-luxury font-medium text-brand-charcoal">
+          <div class="absolute bottom-4 start-4 bg-brand-white/95 px-4 py-2 border border-brand-border text-[13px] uppercase tracking-luxury font-medium text-brand-charcoal">
             {{ $tr("Textile Roots · Faisalabad, Pakistan") }}
           </div>
         </div>
 
         <div class="lg:col-span-6 space-y-6">
-          <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-semibold block">
+          <span class="text-[13px] uppercase tracking-luxury text-brand-gold font-semibold block">
             {{ $tr("Chapter 01 · The Fiber Standard") }}
           </span>
           <h2 class="font-serif text-2xl sm:text-4xl text-brand-charcoal leading-snug">
@@ -64,11 +64,11 @@ useSeoMeta({
           <div class="pt-4 border-t border-brand-border grid grid-cols-2 gap-4">
             <div>
               <p class="font-serif text-2xl text-brand-charcoal font-bold">Rs. 300</p>
-              <p class="text-[11px] uppercase tracking-wider text-brand-muted">{{ $tr("Flat delivery, every order") }}</p>
+              <p class="text-[13px] uppercase tracking-wider text-brand-muted">{{ $tr("Flat delivery, every order") }}</p>
             </div>
             <div>
               <p class="font-serif text-2xl text-brand-charcoal font-bold">7–10</p>
-              <p class="text-[11px] uppercase tracking-wider text-brand-muted">{{ $tr("Working days for custom fit") }}</p>
+              <p class="text-[13px] uppercase tracking-wider text-brand-muted">{{ $tr("Working days for custom fit") }}</p>
             </div>
           </div>
         </div>
@@ -79,7 +79,7 @@ useSeoMeta({
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 bg-brand-cream/40 my-12 border-y border-brand-border">
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-center">
         <div class="lg:col-span-6 order-2 lg:order-1 space-y-6">
-          <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-semibold block">
+          <span class="text-[13px] uppercase tracking-luxury text-brand-gold font-semibold block">
             {{ $tr("Chapter 02 · The Bespoke Atelier") }}
           </span>
           <h2 class="font-serif text-2xl sm:text-4xl text-brand-charcoal leading-snug">
@@ -94,7 +94,7 @@ useSeoMeta({
           <div class="pt-2">
             <NuxtLink
               to="/stitching"
-              class="inline-flex items-center px-6 py-3 bg-brand-charcoal text-white text-xs uppercase tracking-luxury hover:bg-brand-gold transition-colors font-medium space-x-2 rtl:space-x-reverse"
+              class="inline-flex items-center px-6 py-3 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury hover:bg-brand-gold transition-colors font-medium space-x-2 rtl:space-x-reverse"
             >
               <span>{{ $tr("Explore Bespoke Stitching") }}</span>
               <span>→</span>
@@ -109,7 +109,7 @@ useSeoMeta({
             :width="800" :height="1000" sizes="sm:90vw lg:45vw"
             class="w-full h-full object-cover"
             />
-          <div class="absolute bottom-4 end-4 bg-brand-white/95 px-4 py-2 border border-brand-border text-[10px] uppercase tracking-luxury font-medium text-brand-charcoal">
+          <div class="absolute bottom-4 end-4 bg-brand-white/95 px-4 py-2 border border-brand-border text-[13px] uppercase tracking-luxury font-medium text-brand-charcoal">
             {{ $tr("The Cutting Table · Master Pattern Drafting") }}
           </div>
         </div>
@@ -119,7 +119,7 @@ useSeoMeta({
     <!-- 3 Pillars of K. Fabrics -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
       <div class="text-center max-w-xl mx-auto mb-12">
-        <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-semibold block mb-2">
+        <span class="text-[13px] uppercase tracking-luxury text-brand-gold font-semibold block mb-2">
           {{ $tr("Core Commitments") }}
         </span>
         <h3 class="font-serif text-2xl sm:text-3xl text-brand-charcoal">
@@ -165,13 +165,13 @@ useSeoMeta({
       <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
         <NuxtLink
           to="/shop"
-          class="w-full sm:w-auto px-8 py-3.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury hover:bg-brand-gold transition-colors font-medium"
+          class="w-full sm:w-auto px-8 py-3.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury hover:bg-brand-gold transition-colors font-medium"
         >
           {{ $tr("View Collection") }}
         </NuxtLink>
         <NuxtLink
           to="/stitching"
-          class="w-full sm:w-auto px-8 py-3.5 bg-white border border-brand-charcoal text-brand-charcoal text-xs uppercase tracking-luxury hover:bg-brand-cream transition-colors font-medium"
+          class="w-full sm:w-auto px-8 py-3.5 bg-white border border-brand-charcoal text-brand-charcoal text-[13px] uppercase tracking-luxury hover:bg-brand-cream transition-colors font-medium"
         >
           {{ $tr("Book Custom Stitching") }}
         </NuxtLink>

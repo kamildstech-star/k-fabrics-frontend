@@ -9,6 +9,18 @@ export default defineNuxtPlugin(() => {
   const language = computed(() => readStorefrontLanguage(preference.value))
   const isUrdu = computed(() => language.value === 'ur')
 
+  // Load the Urdu font only in Urdu mode (see nuxt.config css note).
+  // English mode keeps the system Arabic fallback for the language
+  // switch label, which is a single short word.
+  if (import.meta.client) {
+    let urduFontRequested = false
+    watch(isUrdu, (urdu) => {
+      if (!urdu || urduFontRequested) return
+      urduFontRequested = true
+      import('@fontsource-variable/noto-sans-arabic').catch(() => { urduFontRequested = false })
+    }, { immediate: true })
+  }
+
   if (import.meta.server) {
     const vary = useResponseHeader('Vary')
     if (!vary.value) vary.value = 'Cookie'

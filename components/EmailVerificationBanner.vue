@@ -53,7 +53,7 @@ onBeforeUnmount(() => clearInterval(ticker))
     <div class="mt-3 flex flex-wrap items-center gap-3">
       <button
         type="button"
-        class="border border-brand-charcoal px-4 py-2 text-[11px] uppercase tracking-luxury font-medium hover:bg-brand-charcoal hover:text-white transition-colors disabled:opacity-50"
+        class="border border-brand-charcoal px-4 py-2 text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-charcoal hover:text-white transition-colors disabled:opacity-50"
         :disabled="!canResend"
         @click="handleResend"
       >

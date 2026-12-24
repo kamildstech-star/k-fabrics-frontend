@@ -13,15 +13,17 @@ useSeoMeta({
 })
 const heroImage = config.public.heroImage || 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&w=2000&q=85'
 
-// Fetch featured products from Laravel REST API
-const { data: featuredData, pending: productsPending } = await useFetch<any>(`${apiBase}/products?is_featured=true&per_page=4`, {
-  lazy: false,
+// Fetch featured products from Laravel REST API. Lazy + timeout so a slow
+// or down API never blocks the whole home page; each section shows its
+// own error state with a retry instead of looking empty.
+const { data: featuredData, pending: productsPending, error: productsError, refresh: refreshProducts } = await useFetch<any>(`${apiBase}/products?is_featured=true&per_page=4`, {
+  lazy: true, retry: 0, timeout: 10_000,
 })
 
 // Fetch active categories
 type Category = { id: number, slug: string, name: string, image_url?: ProductMediaInput, image_alt_text?: string | null }
-const { data: categoriesData } = await useFetch<{ data: Category[] }>(`${apiBase}/categories`, {
-  lazy: false,
+const { data: categoriesData, pending: categoriesPending, error: categoriesError, refresh: refreshCategories } = await useFetch<{ data: Category[] }>(`${apiBase}/categories`, {
+  lazy: true, retry: 0, timeout: 10_000,
 })
 
 const featuredProducts = computed(() => featuredData.value?.data || [])
@@ -62,27 +64,27 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
 
       <!-- Center Hero Content -->
       <div class="relative z-10 max-w-4xl mx-auto text-center px-4 sm:px-6">
-        <span class="mb-4 inline-block rounded bg-brand-charcoal/95 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-brand-gold-light sm:text-[11px] sm:tracking-[0.3em]">
+        <span class="mb-4 inline-block rounded bg-brand-charcoal/95 px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-brand-gold-light sm:text-[13px] sm:tracking-[0.3em]">
           {{ $tr("Autumn / Festive Atelier 2026") }}
         </span>
         <h1 class="font-serif text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-white mb-6 leading-tight drop-shadow-md">
           {{ $tr("Timeless Silhouettes,") }} <br class="hidden sm:block">
           <span class="italic font-normal font-serif">{{ $tr("Tailored to You") }}</span>
         </h1>
-        <p class="text-xs sm:text-sm text-gray-200 max-w-xl mx-auto mb-10 leading-relaxed font-light drop-shadow-sm">
+        <p class="text-sm sm:text-base text-gray-200 max-w-xl mx-auto mb-10 leading-relaxed font-light drop-shadow-sm">
           {{ $tr("Minimalist ready-to-wear clothing in refined lawns, linens, and pure silks, paired with bespoke tailoring to your exact body measurements.") }}
         </p>
 
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4">
           <NuxtLink
             to="/shop"
-            class="w-full sm:w-auto px-9 py-4 bg-white text-brand-charcoal hover:bg-brand-gold hover:text-white text-xs uppercase tracking-luxury font-medium transition-all duration-300 shadow-md"
+            class="w-full sm:w-auto px-9 py-4 bg-white text-brand-charcoal hover:bg-brand-gold hover:text-white text-[13px] uppercase tracking-luxury font-medium transition-all duration-300 shadow-md"
           >
             {{ $tr("Shop Ready-to-Wear") }}
           </NuxtLink>
           <NuxtLink
             to="/stitching"
-            class="w-full sm:w-auto px-9 py-4 border border-white text-white hover:bg-white hover:text-brand-charcoal text-xs uppercase tracking-luxury font-medium transition-all duration-300 backdrop-blur-sm"
+            class="w-full sm:w-auto px-9 py-4 border border-white text-white hover:bg-white hover:text-brand-charcoal text-[13px] uppercase tracking-luxury font-medium transition-all duration-300 backdrop-blur-sm"
           >
             {{ $tr("Book Custom Stitching") }}
           </NuxtLink>
@@ -93,7 +95,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
     <!-- 2. 3-Column Editorial Category Grid -->
     <section class="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="text-center max-w-xl mx-auto mb-14">
-        <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-semibold block mb-1">
+        <span class="text-[13px] uppercase tracking-luxury text-brand-gold font-semibold block mb-1">
           {{ $tr("Curation") }}
         </span>
         <h2 class="font-serif text-2xl sm:text-4xl font-bold text-brand-charcoal">
@@ -102,7 +104,18 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
         <div class="w-12 h-0.5 bg-brand-gold-decoration mx-auto mt-4" />
       </div>
 
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+      <div v-if="categoriesPending" class="grid grid-cols-1 md:grid-cols-3 gap-8" aria-hidden="true">
+        <div v-for="i in 3" :key="i" class="aspect-[3/4] animate-pulse bg-brand-border/40" />
+      </div>
+      <div v-else-if="categoriesError" role="alert" class="mx-auto max-w-md space-y-3 border border-brand-border p-6 text-center">
+        <p class="text-base">{{ $tr("We could not load the collections just now.") }}</p>
+        <button type="button" class="min-h-11 border border-brand-charcoal bg-white px-5 py-2.5 text-sm font-medium" @click="refreshCategories()">{{ $tr("Try again") }}</button>
+      </div>
+      <div v-else-if="!categories.length" class="mx-auto max-w-md border border-brand-border p-6 text-center">
+        <p class="text-base text-brand-muted">{{ $tr("Collections will appear here soon.") }}</p>
+        <NuxtLink to="/shop" class="mt-3 inline-flex min-h-11 items-center px-2 text-sm font-semibold underline underline-offset-4">{{ $tr("Browse all products") }}</NuxtLink>
+      </div>
+      <div v-else class="grid grid-cols-1 md:grid-cols-3 gap-8">
         <div
           v-for="(cat, idx) in categories"
           :key="cat.id"
@@ -123,7 +136,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </h3>
             <NuxtLink
               :to="`/shop?category=${cat.slug}`"
-              class="inline-block text-[11px] uppercase tracking-luxury border-b border-white/60 pb-1 hover:border-white hover:text-white transition-colors"
+              class="inline-flex min-h-11 items-center text-[13px] uppercase tracking-luxury border-b border-white/60 hover:border-white hover:text-white transition-colors"
             >
               {{ $tr("Explore Collection →") }}
             </NuxtLink>
@@ -137,7 +150,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-col sm:flex-row items-center justify-between mb-12">
           <div>
-            <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-semibold block mb-1">
+            <span class="text-[13px] uppercase tracking-luxury text-brand-gold font-semibold block mb-1">
               {{ $tr("Curated Pret") }}
             </span>
             <h2 class="font-serif text-2xl sm:text-3xl font-bold text-brand-charcoal">
@@ -146,7 +159,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
           </div>
           <NuxtLink
             to="/shop"
-            class="text-xs uppercase tracking-luxury text-brand-charcoal hover:text-brand-gold transition-colors border-b border-brand-charcoal hover:border-brand-gold pb-0.5 mt-4 sm:mt-0 font-medium"
+            class="text-[13px] uppercase tracking-luxury text-brand-charcoal hover:text-brand-gold transition-colors border-b border-brand-charcoal hover:border-brand-gold pb-0.5 mt-4 sm:mt-0 font-medium"
           >
             {{ $tr("View All Collection →") }}
           </NuxtLink>
@@ -164,7 +177,12 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
           />
         </div>
 
-        <div v-else class="text-center py-12 text-xs text-brand-muted">
+        <div v-else-if="productsError" role="alert" class="mx-auto max-w-md space-y-3 border border-brand-border bg-brand-white p-6 text-center">
+          <p class="text-base">{{ $tr("We could not load featured products just now.") }}</p>
+          <button type="button" class="min-h-11 border border-brand-charcoal bg-white px-5 py-2.5 text-sm font-medium" @click="refreshProducts()">{{ $tr("Try again") }}</button>
+        </div>
+
+        <div v-else class="text-center py-12 text-sm text-brand-muted">
           {{ $tr("No featured products found.") }}
         </div>
       </div>
@@ -174,16 +192,16 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
     <section class="py-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center bg-brand-cream border border-brand-border p-8 sm:p-14">
         <div>
-          <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-semibold block mb-2">
+          <span class="text-[13px] uppercase tracking-luxury text-brand-gold font-semibold block mb-2">
             {{ $tr("Signature Tailoring Service") }}
           </span>
           <h2 class="font-serif text-3xl sm:text-4xl font-bold text-brand-charcoal mb-6 leading-tight">
             {{ $tr("Online Custom Tailoring for Your Unstitched Fabric") }}
           </h2>
-          <p class="text-xs sm:text-sm text-brand-muted leading-relaxed mb-6 font-light">
+          <p class="text-sm sm:text-base text-brand-muted leading-relaxed mb-6 font-light">
             {{ $tr("Have favorite unstitched fabric from any brand? Send it to our atelier. Our master tailors cut, style, and hand-finish each garment according to your personal measurement profile or sample suit.") }}
           </p>
-          <ul class="space-y-3.5 text-xs text-brand-charcoal mb-8">
+          <ul class="space-y-3.5 text-sm text-brand-charcoal mb-8">
             <li class="flex items-center space-x-2.5 rtl:space-x-reverse">
               <span class="w-1.5 h-1.5 bg-brand-gold-decoration rounded-full" />
               <span>{{ $tr("Send your fabric by courier after the atelier confirms the address") }}</span>
@@ -200,7 +218,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
 
           <NuxtLink
             to="/stitching"
-            class="inline-block px-9 py-4 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors duration-200"
+            class="inline-block px-9 py-4 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors duration-200"
           >
             {{ $tr("Book Custom Stitching") }}
           </NuxtLink>
@@ -228,7 +246,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </svg>
           </div>
           <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Cash on delivery") }}</h3>
-          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Cash on delivery for ready-to-wear, dispatched from Faisalabad to selected major cities. Flat Rs. 300 delivery on every order.") }}</p>
+          <p class="text-sm text-brand-muted max-w-[220px]">{{ $tr("Cash on delivery for ready-to-wear, dispatched from Faisalabad to selected major cities. Flat Rs. 300 delivery on every order.") }}</p>
         </div>
 
         <!-- Block 2: Custom Fitting -->
@@ -239,7 +257,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </svg>
           </div>
           <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Custom Fitting") }}</h3>
-          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Tailored precisely to your body measurements or sample suit.") }}</p>
+          <p class="text-sm text-brand-muted max-w-[220px]">{{ $tr("Tailored precisely to your body measurements or sample suit.") }}</p>
         </div>
 
         <!-- Block 3: Quality Check -->
@@ -250,7 +268,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </svg>
           </div>
           <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Quality Check") }}</h3>
-          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("Every stitch, seam, and hem inspected before luxury packaging.") }}</p>
+          <p class="text-sm text-brand-muted max-w-[220px]">{{ $tr("Every stitch, seam, and hem inspected before luxury packaging.") }}</p>
         </div>
 
         <!-- Block 4: WhatsApp Support -->
@@ -261,7 +279,7 @@ const getCategoryFallbackImage = (slug: string, index: number) => {
             </svg>
           </div>
           <h3 class="font-serif text-sm font-semibold text-brand-charcoal uppercase tracking-luxury">{{ $tr("Stylist Assistance") }}</h3>
-          <p class="text-xs text-brand-muted max-w-[200px]">{{ $tr("WhatsApp support Monday to Saturday, 10am to 8pm: +92 329 4281571.") }}</p>
+          <p class="text-sm text-brand-muted max-w-[220px]">{{ $tr("WhatsApp support Monday to Saturday, 10am to 8pm: +92 329 4281571.") }}</p>
         </div>
       </div>
     </section>

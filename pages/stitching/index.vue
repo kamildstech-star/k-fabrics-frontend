@@ -287,7 +287,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
       <!-- Title Header -->
       <div class="text-center max-w-xl mx-auto mb-10">
-        <span class="text-[10px] uppercase tracking-[0.3em] text-brand-gold font-semibold block mb-2">
+        <span class="text-[13px] uppercase tracking-[0.3em] text-brand-gold font-semibold block mb-2">
           {{ $tr("Atelier Bespoke Service") }}
         </span>
         <h1 class="font-serif text-3xl sm:text-5xl font-bold text-brand-charcoal">
@@ -316,7 +316,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
           <!-- Step 1 -->
           <div class="flex items-center space-x-2 rtl:space-x-reverse">
             <div
-              class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-colors"
+              class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold transition-colors"
               :class="[
                 currentStep >= 1 ? 'bg-brand-charcoal text-white' : 'bg-brand-cream border border-brand-border text-brand-muted'
               ]"
@@ -324,7 +324,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
               1
             </div>
             <span
-              class="text-xs uppercase tracking-luxury hidden sm:inline"
+              class="text-[13px] uppercase tracking-luxury hidden sm:inline"
               :class="[currentStep === 1 ? 'font-bold text-brand-charcoal' : 'text-brand-muted']"
             >
               {{ $tr("Service & Design") }}
@@ -337,7 +337,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
           <!-- Step 2 -->
           <div class="flex items-center space-x-2 rtl:space-x-reverse">
             <div
-              class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-colors"
+              class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold transition-colors"
               :class="[
                 currentStep >= 2 ? 'bg-brand-charcoal text-white' : 'bg-brand-cream border border-brand-border text-brand-muted'
               ]"
@@ -345,7 +345,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
               2
             </div>
             <span
-              class="text-xs uppercase tracking-luxury hidden sm:inline"
+              class="text-[13px] uppercase tracking-luxury hidden sm:inline"
               :class="[currentStep === 2 ? 'font-bold text-brand-charcoal' : 'text-brand-muted']"
             >
               {{ $tr("Measurements") }}
@@ -358,7 +358,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
           <!-- Step 3 -->
           <div class="flex items-center space-x-2 rtl:space-x-reverse">
             <div
-              class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold transition-colors"
+              class="w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold transition-colors"
               :class="[
                 currentStep >= 3 ? 'bg-brand-charcoal text-white' : 'bg-brand-cream border border-brand-border text-brand-muted'
               ]"
@@ -366,7 +366,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
               3
             </div>
             <span
-              class="text-xs uppercase tracking-luxury hidden sm:inline"
+              class="text-[13px] uppercase tracking-luxury hidden sm:inline"
               :class="[currentStep === 3 ? 'font-bold text-brand-charcoal' : 'text-brand-muted']"
             >
               {{ $tr("Handover & Review") }}
@@ -414,7 +414,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                   </h3>
                   <span
                     v-if="selectedServiceId === service.id"
-                    class="w-5 h-5 rounded-full bg-brand-charcoal text-white text-[10px] flex items-center justify-center shrink-0 ms-2"
+                    class="w-5 h-5 rounded-full bg-brand-charcoal text-white text-xs flex items-center justify-center shrink-0 ms-2"
                   >
                     ✓
                   </span>
@@ -426,12 +426,12 @@ const finalizeBooking = (proceedToCheckout = false) => {
 
               <div class="pt-3 border-t border-brand-border/60 flex items-baseline justify-between">
                 <div>
-                  <span class="text-[10px] uppercase tracking-wider text-brand-muted block">{{ $tr("Fee") }}</span>
+                  <span class="text-[13px] uppercase tracking-wider text-brand-muted block">{{ $tr("Fee") }}</span>
                   <span class="font-serif text-lg font-bold text-brand-charcoal">
                     {{ formatPrice(service.base_price) }}
                   </span>
                 </div>
-                <span class="text-[10px] uppercase tracking-wider text-brand-gold font-medium">
+                <span class="text-[13px] uppercase tracking-wider text-brand-gold font-medium">
                   ~{{ service.estimated_days }} {{ $tr("Working Days") }}
                 </span>
               </div>
@@ -445,7 +445,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
             <h2 class="font-serif text-lg sm:text-xl font-bold uppercase tracking-luxury text-brand-charcoal">
               {{ $tr("2. Design Reference Photo (Optional)") }}
             </h2>
-            <span class="text-[10px] uppercase text-brand-muted">JPEG, PNG, WebP</span>
+            <span class="text-[13px] uppercase text-brand-muted">JPEG, PNG, WebP</span>
           </div>
           <p class="text-xs text-brand-muted mb-4 font-light">
             {{ $tr("Upload a picture from Instagram, Pinterest, or catalogue showing how you would like your sleeves, neck, or silhouette styled.") }}
@@ -473,7 +473,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
             <p class="text-xs font-medium text-brand-charcoal uppercase tracking-luxury">
               {{ $tr("Click to upload design reference image") }}
             </p>
-            <p class="text-[10px] text-brand-muted mt-1">
+            <p class="text-xs text-brand-muted mt-1">
               {{ $tr("JPEG, PNG or WebP up to 5 MB. Not saved if you reload this page.") }}
             </p>
           </button>
@@ -485,7 +485,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
               class="w-full h-full object-cover"
             >
             <button
-              class="absolute top-2 end-2 p-1 bg-brand-charcoal/80 text-white hover:bg-red-600 transition-colors"
+              class="absolute top-1 end-1 grid h-11 w-11 place-items-center rounded-full bg-brand-charcoal/80 text-white hover:bg-red-600 transition-colors"
               :aria-label="$tr('Remove design reference image')"
               type="button"
               @click="removeReferenceImage"
@@ -507,7 +507,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
           <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
             <!-- Neckline -->
             <div>
-              <label for="stitch-neckline-style" class="text-xs uppercase tracking-luxury text-brand-charcoal font-semibold block mb-2">
+              <label for="stitch-neckline-style" class="text-[13px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-2">
                 {{ $tr("Neckline Style") }}
               </label>
               <select
@@ -523,7 +523,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
 
             <!-- Sleeve Style -->
             <div>
-              <label for="stitch-sleeve-style" class="text-xs uppercase tracking-luxury text-brand-charcoal font-semibold block mb-2">
+              <label for="stitch-sleeve-style" class="text-[13px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-2">
                 {{ $tr("Sleeve Styling") }}
               </label>
               <select
@@ -539,7 +539,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
 
             <!-- Trouser Style -->
             <div>
-              <label for="stitch-trouser-style" class="text-xs uppercase tracking-luxury text-brand-charcoal font-semibold block mb-2">
+              <label for="stitch-trouser-style" class="text-[13px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-2">
                 {{ $tr("Trouser Cut") }}
               </label>
               <select
@@ -556,7 +556,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
 
           <!-- Special Tailor Instructions -->
           <div>
-            <label for="stitch-instructions" class="text-xs uppercase tracking-luxury text-brand-charcoal font-semibold block mb-2">
+            <label for="stitch-instructions" class="text-[13px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-2">
               {{ $tr("Tailor Instructions & Custom Details") }}
             </label>
             <textarea
@@ -573,7 +573,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
         <!-- Navigation Buttons -->
         <div class="pt-6 border-t border-brand-border flex justify-end">
           <button
-            class="px-8 py-3.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors flex items-center space-x-2 rtl:space-x-reverse"
+            class="px-8 py-3.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors flex items-center space-x-2 rtl:space-x-reverse"
             @click="goToStep(2)"
           >
             <span>{{ $tr("Proceed to Measurements") }}</span>
@@ -587,7 +587,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
         <!-- Tabs for Mode: Enter Measurements vs Send Sample Suit -->
         <div class="flex border-b border-brand-border">
           <button
-            class="pb-3 px-6 text-xs uppercase tracking-luxury font-semibold transition-colors border-b-2"
+            class="pb-3 px-6 text-[13px] uppercase tracking-luxury font-semibold transition-colors border-b-2"
             :class="[
               measurementMode === 'manual'
                 ? 'border-brand-charcoal text-brand-charcoal'
@@ -599,7 +599,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
             {{ $tr("Enter Measurements Online") }}
           </button>
           <button
-            class="pb-3 px-6 text-xs uppercase tracking-luxury font-semibold transition-colors border-b-2"
+            class="pb-3 px-6 text-[13px] uppercase tracking-luxury font-semibold transition-colors border-b-2"
             :class="[
               measurementMode === 'sample'
                 ? 'border-brand-charcoal text-brand-charcoal'
@@ -617,7 +617,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
           <p class="text-sm text-brand-charcoal">{{ $tr("All standalone packages require the shirt and trouser measurements marked * below. If you cannot supply them, choose to send a fitted sample set instead.") }}</p>
           <!-- Saved Profile Quick-Fill (if user has saved profiles) -->
           <div v-if="savedProfiles.length > 0" class="bg-brand-cream/80 p-4 border border-brand-border">
-            <label for="stitch-profile" class="text-[10px] uppercase tracking-luxury text-brand-gold font-bold block mb-1">
+            <label for="stitch-profile" class="text-[13px] uppercase tracking-luxury text-brand-gold font-bold block mb-1">
               {{ $tr("Load From Your Saved Measurement Profiles") }}
             </label>
             <div class="flex items-center space-x-3 rtl:space-x-reverse">
@@ -635,7 +635,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
               <button
                 v-if="selectedSavedProfileId"
                 type="button"
-                class="px-4 py-2 bg-brand-charcoal text-white text-xs uppercase tracking-luxury"
+                class="px-4 py-2 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury"
                 @click="applySavedProfile(selectedSavedProfileId)"
               >
                 {{ $tr("Apply") }}
@@ -678,7 +678,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
             </h4>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
               <div>
-                <label for="stitch-shirt-length" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Shirt Length *") }}</label>
+                <label for="stitch-shirt-length" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Shirt Length *") }}</label>
                 <input dir="ltr"
                   id="stitch-shirt-length"
                   v-model.number="manualMeasurements.shirt_length"
@@ -693,7 +693,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                 >
               </div>
               <div>
-                <label for="stitch-shoulder" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Shoulder Width *") }}</label>
+                <label for="stitch-shoulder" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Shoulder Width *") }}</label>
                 <input dir="ltr"
                   id="stitch-shoulder"
                   v-model.number="manualMeasurements.shoulder"
@@ -708,7 +708,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                 >
               </div>
               <div>
-                <label for="stitch-chest" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Chest / Bust *") }}</label>
+                <label for="stitch-chest" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Chest / Bust *") }}</label>
                 <input dir="ltr"
                   id="stitch-chest"
                   v-model.number="manualMeasurements.chest"
@@ -723,7 +723,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                 >
               </div>
               <div>
-                <label for="stitch-waist" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Waist *") }}</label>
+                <label for="stitch-waist" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Waist *") }}</label>
                 <input dir="ltr"
                   id="stitch-waist"
                   v-model.number="manualMeasurements.waist"
@@ -738,7 +738,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                 >
               </div>
               <div>
-                <label for="stitch-hips" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Hips *") }}</label>
+                <label for="stitch-hips" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Hips *") }}</label>
                 <input dir="ltr"
                   id="stitch-hips"
                   v-model.number="manualMeasurements.hips"
@@ -753,7 +753,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                 >
               </div>
               <div>
-                <label for="stitch-sleeve-length" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Sleeve Length *") }}</label>
+                <label for="stitch-sleeve-length" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Sleeve Length *") }}</label>
                 <input dir="ltr"
                   id="stitch-sleeve-length"
                   v-model.number="manualMeasurements.sleeve_length"
@@ -768,7 +768,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                 >
               </div>
               <div>
-                <label for="stitch-armhole" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Armhole") }}</label>
+                <label for="stitch-armhole" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Armhole") }}</label>
                 <input dir="ltr"
                   id="stitch-armhole"
                   v-model.number="manualMeasurements.armhole"
@@ -781,7 +781,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                 >
               </div>
               <div>
-                <label for="stitch-daman" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Daman (Flair)") }}</label>
+                <label for="stitch-daman" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Daman (Flair)") }}</label>
                 <input dir="ltr"
                   id="stitch-daman"
                   v-model.number="manualMeasurements.daman"
@@ -803,7 +803,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
             </h4>
             <div class="grid grid-cols-3 gap-4">
               <div>
-                <label for="stitch-trouser-length" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Trouser Length *") }}</label>
+                <label for="stitch-trouser-length" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Trouser Length *") }}</label>
                 <input dir="ltr"
                   id="stitch-trouser-length"
                   v-model.number="manualMeasurements.trouser_length"
@@ -818,7 +818,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                 >
               </div>
               <div>
-                <label for="stitch-trouser-waist" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Trouser Waist *") }}</label>
+                <label for="stitch-trouser-waist" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Trouser Waist *") }}</label>
                 <input dir="ltr"
                   id="stitch-trouser-waist"
                   v-model.number="manualMeasurements.trouser_waist"
@@ -833,7 +833,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
                 >
               </div>
               <div>
-                <label for="stitch-pancha" class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Pancha / Opening") }}</label>
+                <label for="stitch-pancha" class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Pancha / Opening") }}</label>
                 <input dir="ltr"
                   id="stitch-pancha"
                   v-model.number="manualMeasurements.pancha"
@@ -872,13 +872,13 @@ const finalizeBooking = (proceedToCheckout = false) => {
         <!-- Navigation Buttons -->
         <div class="pt-6 border-t border-brand-border flex items-center justify-between">
           <button
-            class="px-6 py-3 border border-brand-border text-xs uppercase tracking-luxury text-brand-charcoal hover:bg-brand-cream"
+            class="px-6 py-3 border border-brand-border text-[13px] uppercase tracking-luxury text-brand-charcoal hover:bg-brand-cream"
             @click="goToStep(1)"
           >
             {{ $tr("← Back to Styling") }}
           </button>
           <button
-            class="px-8 py-3.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
+            class="px-8 py-3.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
             @click="goToStep(3)"
           >
             {{ $tr("Review & Handover →") }}
@@ -910,21 +910,21 @@ const finalizeBooking = (proceedToCheckout = false) => {
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <span class="text-brand-muted uppercase text-[10px] block">{{ $tr("Selected Package") }}</span>
+              <span class="text-brand-muted uppercase text-xs block">{{ $tr("Selected Package") }}</span>
               <span class="font-serif font-bold text-brand-charcoal text-sm">{{ selectedServiceName }}</span>
             </div>
             <div>
-              <span class="text-brand-muted uppercase text-[10px] block">{{ $tr("Estimated Turnaround") }}</span>
+              <span class="text-brand-muted uppercase text-xs block">{{ $tr("Estimated Turnaround") }}</span>
               <span class="font-medium text-brand-charcoal">{{ selectedServiceDays }} {{ $tr("working days") }}</span>
             </div>
             <div>
-              <span class="text-brand-muted uppercase text-[10px] block">{{ $tr("Styling Choices") }}</span>
+              <span class="text-brand-muted uppercase text-xs block">{{ $tr("Styling Choices") }}</span>
               <span class="text-brand-charcoal">
                 {{ $tr(neckStyle ?? "") }} · {{ $tr(sleeveStyle ?? "") }} · {{ $tr(trouserStyle ?? "") }}
               </span>
             </div>
             <div>
-              <span class="text-brand-muted uppercase text-[10px] block">{{ $tr("Measurement Method") }}</span>
+              <span class="text-brand-muted uppercase text-xs block">{{ $tr("Measurement Method") }}</span>
               <span class="text-brand-charcoal font-medium">
                 {{ measurementMode === 'manual' ? $tr("Online Custom Form") : $tr("Fitted Shirt & Trousers by Courier") }}
               </span>
@@ -962,7 +962,7 @@ const finalizeBooking = (proceedToCheckout = false) => {
         <!-- Action CTAs: Add to Bag & Proceed to Checkout -->
         <div class="pt-6 border-t border-brand-border flex flex-col sm:flex-row items-center justify-between gap-4">
           <button
-            class="w-full sm:w-auto px-6 py-3 border border-brand-border text-xs uppercase tracking-luxury text-brand-charcoal hover:bg-brand-cream"
+            class="w-full sm:w-auto px-6 py-3 border border-brand-border text-[13px] uppercase tracking-luxury text-brand-charcoal hover:bg-brand-cream"
             @click="goToStep(2)"
           >
             {{ $tr("← Back to Measurements") }}
@@ -970,13 +970,13 @@ const finalizeBooking = (proceedToCheckout = false) => {
 
           <div class="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
             <button
-              class="w-full sm:w-auto px-8 py-4 border border-brand-charcoal text-brand-charcoal hover:bg-brand-charcoal hover:text-white text-xs uppercase tracking-luxury font-medium transition-colors"
+              class="w-full sm:w-auto px-8 py-4 border border-brand-charcoal text-brand-charcoal hover:bg-brand-charcoal hover:text-white text-[13px] uppercase tracking-luxury font-medium transition-colors"
               @click="finalizeBooking(false)"
             >
               {{ $tr("Add to Shopping Bag") }}
             </button>
             <button
-              class="w-full sm:w-auto px-8 py-4 bg-brand-charcoal text-white hover:bg-brand-gold text-xs uppercase tracking-luxury font-medium transition-colors shadow-md"
+              class="w-full sm:w-auto px-8 py-4 bg-brand-charcoal text-white hover:bg-brand-gold text-[13px] uppercase tracking-luxury font-medium transition-colors shadow-md"
               @click="finalizeBooking(true)"
             >
               {{ $tr("Book & Checkout Now →") }}

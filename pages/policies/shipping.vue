@@ -15,7 +15,7 @@ useSeoMeta({
   <div class="bg-brand-white min-h-screen">
     <!-- Breadcrumb -->
     <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-      <nav class="flex items-center space-x-2 rtl:space-x-reverse text-[10px] uppercase tracking-luxury text-brand-muted">
+      <nav class="flex items-center space-x-2 rtl:space-x-reverse text-[13px] uppercase tracking-luxury text-brand-muted">
         <NuxtLink to="/" class="hover:text-brand-charcoal transition-colors">{{ $tr("Home") }}</NuxtLink>
         <span>/</span>
         <span class="text-brand-charcoal font-semibold">{{ $tr("Shipping & Delivery") }}</span>
@@ -25,7 +25,7 @@ useSeoMeta({
     <!-- Main Content Container -->
     <article class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
       <div class="border-b border-brand-border pb-8 mb-10">
-        <span class="text-[10px] uppercase tracking-[0.25em] text-brand-gold font-semibold block mb-2">
+        <span class="text-[13px] uppercase tracking-[0.25em] text-brand-gold font-semibold block mb-2">
           {{ $tr("Delivery in Pakistan") }}
         </span>
         <h1 class="font-serif text-3xl sm:text-4xl text-brand-charcoal font-normal">

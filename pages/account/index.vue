@@ -28,16 +28,18 @@ const formatDate = (dateStr?: string) => {
 // ================= TAB 1: ORDERS =================
 const orders = ref<any[]>([])
 const ordersLoading = ref(false)
+const ordersError = ref(false)
 const reorderMessage = ref('')
 
 const fetchOrders = async () => {
   if (!auth.isAuthenticated) return
   ordersLoading.value = true
+  ordersError.value = false
   try {
     const res = await auth.apiFetch<any>('/user/orders')
     orders.value = res.data || []
-  } catch (e) {
-    console.error('Failed to load orders', e)
+  } catch {
+    ordersError.value = true
   } finally {
     ordersLoading.value = false
   }
@@ -114,6 +116,7 @@ const handleReorder = async (order: {
 // ================= TAB 2: MEASUREMENTS =================
 const measurements = ref<any[]>([])
 const measurementsLoading = ref(false)
+const measurementsError = ref(false)
 const measurementModalOpen = ref(false)
 const editingMeasurementId = ref<number | null>(null)
 const measurementFormError = ref('')
@@ -140,11 +143,12 @@ const measurementForm = reactive({
 const fetchMeasurements = async () => {
   if (!auth.isAuthenticated) return
   measurementsLoading.value = true
+  measurementsError.value = false
   try {
     const res = await auth.apiFetch<any>('/user/measurements')
     measurements.value = res.data || []
-  } catch (e) {
-    console.error('Failed to load measurements', e)
+  } catch {
+    measurementsError.value = true
   } finally {
     measurementsLoading.value = false
   }
@@ -226,14 +230,15 @@ const deleteMeasurement = async (id: number) => {
       method: 'DELETE',
     })
     await fetchMeasurements()
-  } catch (e) {
-    console.error('Failed to delete measurement', e)
+  } catch {
+    accountActionError.value = 'We could not delete that measurement profile. Try again.'
   }
 }
 
 // ================= TAB 3: ADDRESSES =================
 const addresses = ref<any[]>([])
 const addressesLoading = ref(false)
+const addressesError = ref(false)
 const addressModalOpen = ref(false)
 const editingAddressId = ref<number | null>(null)
 const addressFormError = ref('')
@@ -250,11 +255,12 @@ const addressForm = reactive({
 const fetchAddresses = async () => {
   if (!auth.isAuthenticated) return
   addressesLoading.value = true
+  addressesError.value = false
   try {
     const res = await auth.apiFetch<any>('/user/addresses')
     addresses.value = res.data || []
-  } catch (e) {
-    console.error('Failed to load addresses', e)
+  } catch {
+    addressesError.value = true
   } finally {
     addressesLoading.value = false
   }
@@ -316,8 +322,8 @@ const deleteAddress = async (id: number) => {
       method: 'DELETE',
     })
     await fetchAddresses()
-  } catch (e) {
-    console.error('Failed to delete address', e)
+  } catch {
+    accountActionError.value = 'We could not delete that address. Try again.'
   }
 }
 
@@ -328,8 +334,8 @@ const setAsDefaultAddress = async (addr: any) => {
       body: { ...addr, is_default: true },
     })
     await fetchAddresses()
-  } catch (e) {
-    console.error('Failed to set default address', e)
+  } catch {
+    accountActionError.value = 'We could not update your default address. Try again.'
   }
 }
 
@@ -344,6 +350,7 @@ onMounted(async () => {
 })
 
 // Logout Action
+const accountActionError = ref('')
 const logoutError = ref('')
 const handleLogout = async () => {
   logoutError.value = ''
@@ -362,7 +369,7 @@ const handleLogout = async () => {
   <div v-else class="bg-brand-white min-h-screen py-10 sm:py-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <!-- Breadcrumbs -->
-      <nav class="flex items-center space-x-2 rtl:space-x-reverse text-[10px] uppercase tracking-luxury text-brand-muted mb-8">
+      <nav class="flex items-center space-x-2 rtl:space-x-reverse text-[13px] uppercase tracking-luxury text-brand-muted mb-8">
         <NuxtLink to="/" class="hover:text-brand-charcoal transition-colors">{{ $tr("Home") }}</NuxtLink>
         <span>/</span>
         <span class="text-brand-charcoal font-semibold">{{ $tr("My Account") }}</span>
@@ -392,7 +399,7 @@ const handleLogout = async () => {
             </ul>
           </div>
           <button
-            class="text-[10px] uppercase tracking-luxury font-semibold underline"
+            class="text-[13px] uppercase tracking-luxury font-semibold underline"
             @click="cart.openCart()"
           >
             {{ $tr("View Bag") }}
@@ -405,7 +412,7 @@ const handleLogout = async () => {
       <!-- Account Header Banner -->
       <div class="bg-brand-cream/60 border border-brand-border p-6 sm:p-8 mb-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span class="text-[10px] uppercase tracking-[0.25em] text-brand-gold font-semibold block mb-1">
+          <span class="text-[13px] uppercase tracking-[0.25em] text-brand-gold font-semibold block mb-1">
             {{ $tr("Client Atelier Profile") }}
           </span>
           <h1 class="font-serif text-2xl sm:text-3xl font-bold text-brand-charcoal">
@@ -417,13 +424,14 @@ const handleLogout = async () => {
         </div>
 
         <button
-          class="px-5 py-2.5 border border-brand-border text-xs uppercase tracking-luxury text-brand-charcoal hover:bg-brand-charcoal hover:text-white transition-colors self-start sm:self-auto"
+          class="px-5 py-2.5 border border-brand-border text-[13px] uppercase tracking-luxury text-brand-charcoal hover:bg-brand-charcoal hover:text-white transition-colors self-start sm:self-auto"
           @click="handleLogout"
         >
           {{ $tr("Sign Out") }}
         </button>
       </div>
       <p v-if="logoutError" role="alert" class="my-3 text-sm text-red-700">{{ $tr(logoutError) }}</p>
+      <p v-if="accountActionError" role="alert" class="my-3 border border-red-200 bg-red-50 p-3 text-sm font-medium text-red-800">{{ $tr(accountActionError) }}</p>
 
 
       <!-- Dashboard Grid: Sidebar Navigation + Tab Content -->
@@ -431,7 +439,7 @@ const handleLogout = async () => {
         <!-- Sidebar Navigation (3 Cols) -->
         <aside class="lg:col-span-3 space-y-2">
           <button
-            class="w-full text-start px-4 py-3 text-xs uppercase tracking-luxury font-semibold transition-colors flex items-center justify-between border"
+            class="w-full text-start px-4 py-3 text-[13px] uppercase tracking-luxury font-semibold transition-colors flex items-center justify-between border"
             :class="[
               activeTab === 'orders'
                 ? 'bg-brand-charcoal text-white border-brand-charcoal'
@@ -440,11 +448,11 @@ const handleLogout = async () => {
             @click="activeTab = 'orders'"
           >
             <span>{{ $tr("My Orders") }}</span>
-            <span v-if="orders.length > 0" class="text-[10px] font-bold">({{ orders.length }})</span>
+            <span v-if="orders.length > 0" class="text-xs font-bold">({{ orders.length }})</span>
           </button>
 
           <button
-            class="w-full text-start px-4 py-3 text-xs uppercase tracking-luxury font-semibold transition-colors flex items-center justify-between border"
+            class="w-full text-start px-4 py-3 text-[13px] uppercase tracking-luxury font-semibold transition-colors flex items-center justify-between border"
             :class="[
               activeTab === 'measurements'
                 ? 'bg-brand-charcoal text-white border-brand-charcoal'
@@ -453,11 +461,11 @@ const handleLogout = async () => {
             @click="activeTab = 'measurements'"
           >
             <span>{{ $tr("Saved Measurements") }}</span>
-            <span v-if="measurements.length > 0" class="text-[10px] font-bold">({{ measurements.length }})</span>
+            <span v-if="measurements.length > 0" class="text-xs font-bold">({{ measurements.length }})</span>
           </button>
 
           <button
-            class="w-full text-start px-4 py-3 text-xs uppercase tracking-luxury font-semibold transition-colors flex items-center justify-between border"
+            class="w-full text-start px-4 py-3 text-[13px] uppercase tracking-luxury font-semibold transition-colors flex items-center justify-between border"
             :class="[
               activeTab === 'addresses'
                 ? 'bg-brand-charcoal text-white border-brand-charcoal'
@@ -466,11 +474,11 @@ const handleLogout = async () => {
             @click="activeTab = 'addresses'"
           >
             <span>{{ $tr("Saved Addresses") }}</span>
-            <span v-if="addresses.length > 0" class="text-[10px] font-bold">({{ addresses.length }})</span>
+            <span v-if="addresses.length > 0" class="text-xs font-bold">({{ addresses.length }})</span>
           </button>
 
           <button
-            class="w-full text-start px-4 py-3 text-xs uppercase tracking-luxury font-semibold transition-colors flex items-center justify-between border"
+            class="w-full text-start px-4 py-3 text-[13px] uppercase tracking-luxury font-semibold transition-colors flex items-center justify-between border"
             :class="[
               activeTab === 'profile'
                 ? 'bg-brand-charcoal text-white border-brand-charcoal'
@@ -490,13 +498,18 @@ const handleLogout = async () => {
               <h2 class="font-serif text-xl font-bold uppercase tracking-luxury text-brand-charcoal">
                 {{ $tr("Order History & Reorder") }}
               </h2>
-              <span class="text-xs text-brand-muted">
+              <span class="text-sm text-brand-muted">
                 {{ orders.length }} {{ orders.length === 1 ? $tr("order") : $tr("orders") }} {{ $tr("placed") }}
               </span>
             </div>
 
             <div v-if="ordersLoading" class="space-y-4">
               <div v-for="i in 2" :key="i" class="h-44 bg-brand-cream/50 border border-brand-border animate-pulse" />
+            </div>
+
+            <div v-else-if="ordersError" role="alert" class="space-y-3 border border-brand-border bg-brand-cream/20 p-8 text-center">
+              <p class="text-base">{{ $tr("We could not load your orders just now. This does not mean you have none.") }}</p>
+              <button type="button" class="min-h-11 border border-brand-charcoal bg-white px-5 py-2.5 text-sm font-medium" @click="fetchOrders()">{{ $tr("Try again") }}</button>
             </div>
 
             <!-- Empty Orders State -->
@@ -510,10 +523,10 @@ const handleLogout = async () => {
                 </svg>
               </div>
               <h3 class="font-serif text-lg font-bold text-brand-charcoal mb-1">{{ $tr("No Orders Yet") }}</h3>
-              <p class="text-xs text-brand-muted mb-6">{{ $tr("Discover our ready-to-wear collections or book custom bespoke tailoring.") }}</p>
+              <p class="text-sm text-brand-muted mb-6">{{ $tr("Discover our ready-to-wear collections or book custom bespoke tailoring.") }}</p>
               <NuxtLink
                 to="/shop"
-                class="inline-block px-6 py-2.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
+                class="inline-block px-6 py-2.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
               >
                 {{ $tr("Shop Now") }}
               </NuxtLink>
@@ -534,7 +547,7 @@ const handleLogout = async () => {
                         {{ order.order_number }}
                       </span>
                       <span
-                        class="px-2 py-0.5 text-[9px] uppercase tracking-wider font-semibold border"
+                        class="px-2 py-0.5 text-[13px] uppercase tracking-wider font-semibold border"
                         :class="[
                           order.order_status === 'delivered'
                             ? 'bg-green-100 text-green-800 border-green-200'
@@ -544,7 +557,7 @@ const handleLogout = async () => {
                         {{ $tr(order.order_status.replace(/_/g, ' ')) }}
                       </span>
                     </div>
-                    <p class="text-[11px] text-brand-muted mt-0.5">
+                    <p class="text-[13px] text-brand-muted mt-0.5">
                       {{ $tr("Placed on") }} {{ formatDate(order.created_at) }} {{ $tr("· Total:") }} <strong class="text-brand-charcoal font-semibold">{{ formatPrice(order.total_amount) }}</strong>
                     </p>
                     <p v-if="order.tracking_number" class="text-xs text-brand-charcoal mt-1">
@@ -559,7 +572,7 @@ const handleLogout = async () => {
                       class="px-3 py-2 border border-brand-border text-sm"
                     >{{ $tr("Return or exchange") }}</NuxtLink>
                     <button
-                      class="px-4 py-2 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors shadow-sm"
+                      class="px-4 py-2 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors shadow-sm"
                       :title="$tr('Add available ready-to-wear items at current prices')"
                       :disabled="reordering"
                       @click="handleReorder(order)"
@@ -580,7 +593,7 @@ const handleLogout = async () => {
                       <h4 class="font-serif font-bold text-brand-charcoal">
                         {{ item.product_name }}
                       </h4>
-                      <p class="text-[11px] text-brand-muted mt-0.5 space-x-2 rtl:space-x-reverse">
+                      <p class="text-[13px] text-brand-muted mt-0.5 space-x-2 rtl:space-x-reverse">
                         <span v-if="item.size">{{ $tr("Size:") }} {{ item.size }}</span>
                         <span v-if="item.color">{{ $tr("Color:") }} {{ item.color }}</span>
                         <span>{{ $tr("Qty:") }} {{ item.quantity }}</span>
@@ -602,11 +615,11 @@ const handleLogout = async () => {
                 <h2 class="font-serif text-xl font-bold uppercase tracking-luxury text-brand-charcoal">
                   {{ $tr("Measurement Profiles") }}
                 </h2>
-                <p class="text-xs text-brand-muted">{{ $tr("Reusable custom tailoring profiles for instant fitting") }}</p>
+                <p class="text-sm text-brand-muted">{{ $tr("Reusable custom tailoring profiles for instant fitting") }}</p>
               </div>
 
               <button
-                class="px-5 py-2.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors shadow-sm"
+                class="px-5 py-2.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors shadow-sm"
                 @click="openNewMeasurementModal"
               >
                 {{ $tr("+ Add Profile") }}
@@ -617,15 +630,20 @@ const handleLogout = async () => {
               <div v-for="i in 2" :key="i" class="h-36 bg-brand-cream/50 border border-brand-border animate-pulse" />
             </div>
 
+            <div v-else-if="measurementsError" role="alert" class="space-y-3 border border-brand-border bg-brand-cream/20 p-8 text-center">
+              <p class="text-base">{{ $tr("We could not load your measurement profiles just now.") }}</p>
+              <button type="button" class="min-h-11 border border-brand-charcoal bg-white px-5 py-2.5 text-sm font-medium" @click="fetchMeasurements()">{{ $tr("Try again") }}</button>
+            </div>
+
             <!-- Empty State -->
             <div
               v-else-if="measurements.length === 0"
               class="text-center py-16 border border-brand-border bg-brand-cream/20 p-8"
             >
               <h3 class="font-serif text-lg font-bold text-brand-charcoal mb-1">{{ $tr("No Saved Measurements") }}</h3>
-              <p class="text-xs text-brand-muted mb-6">{{ $tr("Create a measurement profile once and reuse it across all custom stitching orders.") }}</p>
+              <p class="text-sm text-brand-muted mb-6">{{ $tr("Create a measurement profile once and reuse it across all custom stitching orders.") }}</p>
               <button
-                class="px-6 py-2.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
+                class="px-6 py-2.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
                 @click="openNewMeasurementModal"
               >
                 {{ $tr("+ Create Measurement Profile") }}
@@ -645,7 +663,7 @@ const handleLogout = async () => {
                       <h3 class="font-serif text-base font-bold text-brand-charcoal">
                         {{ m.profile_name }}
                       </h3>
-                      <span class="text-[10px] uppercase tracking-wider text-brand-gold font-semibold">
+                      <span class="text-[13px] uppercase tracking-wider text-brand-gold font-semibold">
                         {{ $tr("Unit:") }} {{ m.unit || 'inches' }}
                       </span>
                     </div>
@@ -667,7 +685,7 @@ const handleLogout = async () => {
                   </div>
 
                   <!-- Grid of specs -->
-                  <div class="grid grid-cols-3 gap-2.5 text-[11px] mb-4">
+                  <div class="grid grid-cols-3 gap-2.5 text-[13px] mb-4">
                     <div v-if="m.shirt_length"><span class="text-brand-muted">{{ $tr("Length:") }}</span> {{ m.shirt_length }}</div>
                     <div v-if="m.shoulder"><span class="text-brand-muted">{{ $tr("Shoulder:") }}</span> {{ m.shoulder }}</div>
                     <div v-if="m.chest"><span class="text-brand-muted">{{ $tr("Chest:") }}</span> {{ m.chest }}</div>
@@ -678,7 +696,7 @@ const handleLogout = async () => {
                     <div v-if="m.pancha"><span class="text-brand-muted">{{ $tr("Pancha:") }}</span> {{ m.pancha }}</div>
                   </div>
 
-                  <p v-if="m.extra_notes" class="text-[11px] text-brand-muted italic bg-brand-cream/60 p-2 border border-brand-border/40">
+                  <p v-if="m.extra_notes" class="text-[13px] text-brand-muted italic bg-brand-cream/60 p-2 border border-brand-border/40">
                     "{{ m.extra_notes }}"
                   </p>
                 </div>
@@ -693,11 +711,11 @@ const handleLogout = async () => {
                 <h2 class="font-serif text-xl font-bold uppercase tracking-luxury text-brand-charcoal">
                   {{ $tr("Delivery Addresses") }}
                 </h2>
-                <p class="text-xs text-brand-muted">{{ $tr("Save your delivery locations for swift one-step checkout") }}</p>
+                <p class="text-sm text-brand-muted">{{ $tr("Save your delivery locations for swift one-step checkout") }}</p>
               </div>
 
               <button
-                class="px-5 py-2.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors shadow-sm"
+                class="px-5 py-2.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors shadow-sm"
                 @click="openNewAddressModal"
               >
                 {{ $tr("+ Add Address") }}
@@ -708,15 +726,20 @@ const handleLogout = async () => {
               <div v-for="i in 2" :key="i" class="h-32 bg-brand-cream/50 border border-brand-border animate-pulse" />
             </div>
 
+            <div v-else-if="addressesError" role="alert" class="space-y-3 border border-brand-border bg-brand-cream/20 p-8 text-center">
+              <p class="text-base">{{ $tr("We could not load your saved addresses just now.") }}</p>
+              <button type="button" class="min-h-11 border border-brand-charcoal bg-white px-5 py-2.5 text-sm font-medium" @click="fetchAddresses()">{{ $tr("Try again") }}</button>
+            </div>
+
             <!-- Empty State -->
             <div
               v-else-if="addresses.length === 0"
               class="text-center py-16 border border-brand-border bg-brand-cream/20 p-8"
             >
               <h3 class="font-serif text-lg font-bold text-brand-charcoal mb-1">{{ $tr("No Saved Addresses") }}</h3>
-              <p class="text-xs text-brand-muted mb-6">{{ $tr("Add a home or office address to speed up your future orders.") }}</p>
+              <p class="text-sm text-brand-muted mb-6">{{ $tr("Add a home or office address to speed up your future orders.") }}</p>
               <button
-                class="px-6 py-2.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
+                class="px-6 py-2.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
                 @click="openNewAddressModal"
               >
                 {{ $tr("+ Add New Address") }}
@@ -738,7 +761,7 @@ const handleLogout = async () => {
                     </span>
                     <span
                       v-if="addr.is_default"
-                      class="text-[9px] uppercase tracking-wider font-semibold bg-brand-gold text-white px-2 py-0.5"
+                      class="text-[13px] uppercase tracking-wider font-semibold bg-brand-gold text-white px-2 py-0.5"
                     >
                       {{ $tr("Default") }}
                     </span>
@@ -752,12 +775,12 @@ const handleLogout = async () => {
                 <div class="pt-4 mt-4 border-t border-brand-border/60 flex items-center justify-between text-xs">
                   <button
                     v-if="!addr.is_default"
-                    class="text-[11px] text-brand-gold hover:underline font-medium"
+                    class="text-[13px] text-brand-gold hover:underline font-medium"
                     @click="setAsDefaultAddress(addr)"
                   >
                     {{ $tr("Set as Default") }}
                   </button>
-                  <div v-else class="text-[11px] text-brand-muted">{{ $tr("Primary Address") }}</div>
+                  <div v-else class="text-[13px] text-brand-muted">{{ $tr("Primary Address") }}</div>
 
                   <div class="flex items-center space-x-3 rtl:space-x-reverse">
                     <button class="hover:underline text-brand-charcoal" @click="editAddress(addr)">{{ $tr("Edit") }}</button>
@@ -774,35 +797,35 @@ const handleLogout = async () => {
               <h2 class="font-serif text-xl font-bold uppercase tracking-luxury text-brand-charcoal">
                 {{ $tr("Account Information") }}
               </h2>
-              <p class="text-xs text-brand-muted">{{ $tr("Your registered details at K. Fabrics Atelier") }}</p>
+              <p class="text-sm text-brand-muted">{{ $tr("Your registered details at K. Fabrics Atelier") }}</p>
             </div>
 
             <div class="border border-brand-border bg-white p-6 sm:p-8 space-y-4 max-w-xl text-xs">
               <div class="grid grid-cols-2 gap-4 pb-4 border-b border-brand-border/60">
                 <div>
-                  <span class="text-brand-muted uppercase text-[10px] block">{{ $tr("Full Name") }}</span>
+                  <span class="text-brand-muted uppercase text-xs block">{{ $tr("Full Name") }}</span>
                   <span class="font-bold text-brand-charcoal text-sm">{{ auth.userName }}</span>
                 </div>
                 <div>
-                  <span class="text-brand-muted uppercase text-[10px] block">{{ $tr("Email Address") }}</span>
+                  <span class="text-brand-muted uppercase text-xs block">{{ $tr("Email Address") }}</span>
                   <span class="font-medium text-brand-charcoal">{{ auth.userEmail }}</span>
                 </div>
               </div>
 
               <div class="grid grid-cols-2 gap-4 pb-4 border-b border-brand-border/60">
                 <div>
-                  <span class="text-brand-muted uppercase text-[10px] block">{{ $tr("Phone Number") }}</span>
+                  <span class="text-brand-muted uppercase text-xs block">{{ $tr("Phone Number") }}</span>
                   <span class="font-medium text-brand-charcoal">{{ auth.user?.phone || 'Not provided' }}</span>
                 </div>
                 <div>
-                  <span class="text-brand-muted uppercase text-[10px] block">{{ $tr("Account Status") }}</span>
+                  <span class="text-brand-muted uppercase text-xs block">{{ $tr("Account Status") }}</span>
                   <span class="text-brand-gold font-semibold uppercase">{{ $tr("Verified Client") }}</span>
                 </div>
               </div>
 
               <div class="pt-2">
                 <button
-                  class="px-6 py-3 border border-brand-charcoal text-brand-charcoal hover:bg-brand-charcoal hover:text-white text-xs uppercase tracking-luxury font-medium transition-colors"
+                  class="px-6 py-3 border border-brand-charcoal text-brand-charcoal hover:bg-brand-charcoal hover:text-white text-[13px] uppercase tracking-luxury font-medium transition-colors"
                   @click="handleLogout"
                 >
                   {{ $tr("Sign Out") }}
@@ -833,7 +856,7 @@ const handleLogout = async () => {
           @click.stop
         >
           <button
-            class="absolute top-4 end-4 text-brand-charcoal hover:text-brand-gold p-1"
+            class="absolute top-2 end-2 grid h-11 w-11 place-items-center text-brand-charcoal hover:text-brand-gold"
             :aria-label="$tr('Close modal')"
             @click="measurementModalOpen = false"
           >
@@ -845,7 +868,7 @@ const handleLogout = async () => {
           <h2 class="font-serif text-xl sm:text-2xl font-bold text-brand-charcoal mb-1">
             {{ editingMeasurementId ? $tr("Edit Measurement Profile") : $tr("New Measurement Profile") }}
           </h2>
-          <p class="text-xs text-brand-muted mb-6">{{ $tr("Enter specifications in") }} {{ measurementForm.unit }}</p>
+          <p class="text-sm text-brand-muted mb-6">{{ $tr("Enter specifications in") }} {{ measurementForm.unit }}</p>
 
           <div v-if="measurementFormError" class="p-3 bg-red-50 text-red-700 text-xs mb-4">
             {{ $tr(measurementFormError) }}
@@ -854,7 +877,7 @@ const handleLogout = async () => {
           <form class="space-y-4" @submit.prevent="saveMeasurement">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="text-[10px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Profile Name *") }}</label>
+                <label class="text-[13px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Profile Name *") }}</label>
                 <input
                   v-model="measurementForm.profile_name"
                   type="text"
@@ -865,7 +888,7 @@ const handleLogout = async () => {
               </div>
 
               <div>
-                <label class="text-[10px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Scale Unit") }}</label>
+                <label class="text-[13px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Scale Unit") }}</label>
                 <div class="flex border border-brand-border bg-white text-xs h-[38px]">
                   <button
                     type="button"
@@ -889,30 +912,30 @@ const handleLogout = async () => {
 
             <!-- Shirt fields -->
             <div class="pt-2">
-              <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-bold block mb-2">{{ $tr("Shirt / Kameez") }}</span>
+              <span class="text-[13px] uppercase tracking-luxury text-brand-gold font-bold block mb-2">{{ $tr("Shirt / Kameez") }}</span>
               <div class="grid grid-cols-3 gap-3">
                 <div>
-                  <label class="text-[10px] text-brand-muted block">{{ $tr("Length") }}</label>
+                  <label class="text-xs text-brand-muted block">{{ $tr("Length") }}</label>
                   <input dir="ltr" v-model.number="measurementForm.shirt_length" type="number" step="0.5" class="w-full border border-brand-border p-1.5 text-xs">
                 </div>
                 <div>
-                  <label class="text-[10px] text-brand-muted block">{{ $tr("Shoulder") }}</label>
+                  <label class="text-xs text-brand-muted block">{{ $tr("Shoulder") }}</label>
                   <input dir="ltr" v-model.number="measurementForm.shoulder" type="number" step="0.5" class="w-full border border-brand-border p-1.5 text-xs">
                 </div>
                 <div>
-                  <label class="text-[10px] text-brand-muted block">{{ $tr("Chest / Bust") }}</label>
+                  <label class="text-xs text-brand-muted block">{{ $tr("Chest / Bust") }}</label>
                   <input dir="ltr" v-model.number="measurementForm.chest" type="number" step="0.5" class="w-full border border-brand-border p-1.5 text-xs">
                 </div>
                 <div>
-                  <label class="text-[10px] text-brand-muted block">{{ $tr("Waist") }}</label>
+                  <label class="text-xs text-brand-muted block">{{ $tr("Waist") }}</label>
                   <input dir="ltr" v-model.number="measurementForm.waist" type="number" step="0.5" class="w-full border border-brand-border p-1.5 text-xs">
                 </div>
                 <div>
-                  <label class="text-[10px] text-brand-muted block">{{ $tr("Hips") }}</label>
+                  <label class="text-xs text-brand-muted block">{{ $tr("Hips") }}</label>
                   <input dir="ltr" v-model.number="measurementForm.hips" type="number" step="0.5" class="w-full border border-brand-border p-1.5 text-xs">
                 </div>
                 <div>
-                  <label class="text-[10px] text-brand-muted block">{{ $tr("Sleeve Length") }}</label>
+                  <label class="text-xs text-brand-muted block">{{ $tr("Sleeve Length") }}</label>
                   <input dir="ltr" v-model.number="measurementForm.sleeve_length" type="number" step="0.5" class="w-full border border-brand-border p-1.5 text-xs">
                 </div>
               </div>
@@ -920,18 +943,18 @@ const handleLogout = async () => {
 
             <!-- Trouser fields -->
             <div class="pt-2">
-              <span class="text-[10px] uppercase tracking-luxury text-brand-gold font-bold block mb-2">{{ $tr("Trouser / Shalwar") }}</span>
+              <span class="text-[13px] uppercase tracking-luxury text-brand-gold font-bold block mb-2">{{ $tr("Trouser / Shalwar") }}</span>
               <div class="grid grid-cols-3 gap-3">
                 <div>
-                  <label class="text-[10px] text-brand-muted block">{{ $tr("Length") }}</label>
+                  <label class="text-xs text-brand-muted block">{{ $tr("Length") }}</label>
                   <input dir="ltr" v-model.number="measurementForm.trouser_length" type="number" step="0.5" class="w-full border border-brand-border p-1.5 text-xs">
                 </div>
                 <div>
-                  <label class="text-[10px] text-brand-muted block">{{ $tr("Waist") }}</label>
+                  <label class="text-xs text-brand-muted block">{{ $tr("Waist") }}</label>
                   <input dir="ltr" v-model.number="measurementForm.trouser_waist" type="number" step="0.5" class="w-full border border-brand-border p-1.5 text-xs">
                 </div>
                 <div>
-                  <label class="text-[10px] text-brand-muted block">{{ $tr("Pancha") }}</label>
+                  <label class="text-xs text-brand-muted block">{{ $tr("Pancha") }}</label>
                   <input dir="ltr" v-model.number="measurementForm.pancha" type="number" step="0.5" class="w-full border border-brand-border p-1.5 text-xs">
                 </div>
               </div>
@@ -939,21 +962,21 @@ const handleLogout = async () => {
 
             <!-- Extra Notes -->
             <div>
-              <label class="text-[10px] uppercase text-brand-muted block mb-1">{{ $tr("Fitting Notes / Preferences") }}</label>
+              <label class="text-[13px] uppercase text-brand-muted block mb-1">{{ $tr("Fitting Notes / Preferences") }}</label>
               <textarea v-model="measurementForm.extra_notes" rows="2" :placeholder="$tr('e.g. Keep shoulder loose, add lace to sleeves...')" class="w-full border border-brand-border p-2 text-xs" />
             </div>
 
             <div class="pt-4 flex justify-end space-x-3 rtl:space-x-reverse">
               <button
                 type="button"
-                class="px-5 py-2.5 border border-brand-border text-xs uppercase"
+                class="px-5 py-2.5 border border-brand-border text-[13px] uppercase"
                 @click="measurementModalOpen = false"
               >
                 {{ $tr("Cancel") }}
               </button>
               <button
                 type="submit"
-                class="px-6 py-2.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold"
+                class="px-6 py-2.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold"
               >
                 {{ $tr("Save Profile") }}
               </button>
@@ -982,7 +1005,7 @@ const handleLogout = async () => {
           @click.stop
         >
           <button
-            class="absolute top-4 end-4 text-brand-charcoal hover:text-brand-gold p-1"
+            class="absolute top-2 end-2 grid h-11 w-11 place-items-center text-brand-charcoal hover:text-brand-gold"
             :aria-label="$tr('Close modal')"
             @click="addressModalOpen = false"
           >
@@ -994,7 +1017,7 @@ const handleLogout = async () => {
           <h2 class="font-serif text-xl sm:text-2xl font-bold text-brand-charcoal mb-1">
             {{ editingAddressId ? $tr("Edit Address") : $tr("Add Delivery Address") }}
           </h2>
-          <p class="text-xs text-brand-muted mb-6">{{ $tr("Saved addresses appear directly at checkout") }}</p>
+          <p class="text-sm text-brand-muted mb-6">{{ $tr("Saved addresses appear directly at checkout") }}</p>
 
           <div v-if="addressFormError" class="p-3 bg-red-50 text-red-700 text-xs mb-4">
             {{ $tr(addressFormError) }}
@@ -1003,7 +1026,7 @@ const handleLogout = async () => {
           <form class="space-y-4" @submit.prevent="saveAddress">
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="text-[10px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Label") }}</label>
+                <label class="text-[13px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Label") }}</label>
                 <input
                   v-model="addressForm.label"
                   type="text"
@@ -1013,7 +1036,7 @@ const handleLogout = async () => {
               </div>
 
               <div>
-                <label class="text-[10px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Recipient Name *") }}</label>
+                <label class="text-[13px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Recipient Name *") }}</label>
                 <input
                   v-model="addressForm.recipient_name"
                   type="text"
@@ -1026,7 +1049,7 @@ const handleLogout = async () => {
 
             <div class="grid grid-cols-2 gap-4">
               <div>
-                <label class="text-[10px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Phone Number *") }}</label>
+                <label class="text-[13px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Phone Number *") }}</label>
                 <input dir="ltr"
                   v-model="addressForm.phone"
                   type="tel"
@@ -1037,7 +1060,7 @@ const handleLogout = async () => {
               </div>
 
               <div>
-                <label class="text-[10px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("City *") }}</label>
+                <label class="text-[13px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("City *") }}</label>
                 <input
                   v-model="addressForm.city"
                   type="text"
@@ -1049,7 +1072,7 @@ const handleLogout = async () => {
             </div>
 
             <div>
-              <label class="text-[10px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Street Address *") }}</label>
+              <label class="text-[13px] uppercase text-brand-charcoal font-semibold block mb-1">{{ $tr("Street Address *") }}</label>
               <textarea
                 v-model="addressForm.address"
                 rows="2"
@@ -1074,14 +1097,14 @@ const handleLogout = async () => {
             <div class="pt-4 flex justify-end space-x-3 rtl:space-x-reverse">
               <button
                 type="button"
-                class="px-5 py-2.5 border border-brand-border text-xs uppercase"
+                class="px-5 py-2.5 border border-brand-border text-[13px] uppercase"
                 @click="addressModalOpen = false"
               >
                 {{ $tr("Cancel") }}
               </button>
               <button
                 type="submit"
-                class="px-6 py-2.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold"
+                class="px-6 py-2.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold"
               >
                 {{ $tr("Save Address") }}
               </button>

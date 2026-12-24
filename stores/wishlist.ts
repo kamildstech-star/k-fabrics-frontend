@@ -32,6 +32,10 @@ export const useWishlistStore = defineStore('wishlist', {
     items: [] as WishlistProduct[],
     isLoading: false,
     initialized: false,
+    /** Last sync/load failed; the page shows error + retry, not "empty". */
+    loadError: false,
+    /** Last add/remove/clear failed; shown as a banner, state unchanged. */
+    actionError: '',
   }),
 
   getters: {
@@ -78,6 +82,7 @@ export const useWishlistStore = defineStore('wishlist', {
       if (!userId || this.isLoading) return
 
       this.isLoading = true
+      this.loadError = false
       try {
         const guestItems = this.readGuest()
         if (guestItems.length) {
@@ -97,7 +102,9 @@ export const useWishlistStore = defineStore('wishlist', {
         this.items = response.data
         this.productIds = response.data.map(item => item.id)
       } catch {
-        // Leave the existing wishlist unchanged if it cannot be synchronized.
+        // Keep the last known wishlist, but say so: a failed load must
+        // not look like an empty wishlist.
+        if (auth.user?.id === userId) this.loadError = true
       } finally {
         this.isLoading = false
       }
@@ -118,6 +125,7 @@ export const useWishlistStore = defineStore('wishlist', {
       }
 
       this.isLoading = true
+      this.actionError = ''
       try {
         const response = await auth.apiFetch<{ product_ids: number[] }>('/user/wishlist/toggle', {
           method: 'POST', body: { product_id: product.id },
@@ -127,7 +135,10 @@ export const useWishlistStore = defineStore('wishlist', {
         this.items = this.items.filter(item => this.productIds.includes(item.id))
         if (this.isInWishlist(product.id) && !this.items.some(item => item.id === product.id)) this.items.push(product)
       } catch {
-        // Keep the last server-confirmed state on failure.
+        // Keep the last server-confirmed state, and tell the customer.
+        if (auth.user?.id === userId) {
+          this.actionError = 'We could not update your wishlist. Check your connection and try again.'
+        }
       } finally {
         this.isLoading = false
       }

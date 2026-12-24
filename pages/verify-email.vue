@@ -50,7 +50,7 @@ onMounted(runVerification)
 <template>
   <div class="bg-brand-white min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
     <div class="max-w-md w-full border border-brand-border bg-brand-cream/40 p-8 sm:p-10 shadow-sm text-center">
-      <span class="text-[10px] uppercase tracking-[0.3em] text-brand-gold font-semibold block mb-1">
+      <span class="text-[13px] uppercase tracking-[0.3em] text-brand-gold font-semibold block mb-1">
         {{ $tr("K. Fabrics Studio") }}
       </span>
       <h1 class="font-serif text-3xl font-bold text-brand-charcoal mb-4">
@@ -69,7 +69,7 @@ onMounted(runVerification)
         </p>
         <NuxtLink
           to="/account"
-          class="mt-6 inline-block px-8 py-3.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
+          class="mt-6 inline-block px-8 py-3.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
         >
           {{ $tr("Go to my account") }}
         </NuxtLink>
@@ -81,7 +81,7 @@ onMounted(runVerification)
         </p>
         <NuxtLink
           :to="loginLocation"
-          class="mt-6 inline-block px-8 py-3.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
+          class="mt-6 inline-block px-8 py-3.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
         >
           {{ $tr("Sign In") }}
         </NuxtLink>
@@ -99,7 +99,7 @@ onMounted(runVerification)
           <button
             v-if="canResend"
             type="button"
-            class="px-8 py-3.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors disabled:opacity-50"
+            class="px-8 py-3.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors disabled:opacity-50"
             :disabled="resendState === 'sending'"
             @click="handleResend"
           >

@@ -2,8 +2,8 @@
 import ProductCard from '~/components/ProductCard.vue'
 import CatalogFilters from '~/components/CatalogFilters.vue'
 import type { LocationQueryRaw } from 'vue-router'
-import { catalogSort, defaultCatalogSort, normalizeDiscoverySearch, normalizedFacet } from '~/utils/discovery'
-import type { FacetOption, FilterGroup, FilterKey, ProductFacets } from '~/utils/discovery'
+import { catalogSort, catalogToggleEnabled, catalogToggleParams, defaultCatalogSort, facetList, normalizeDiscoverySearch, normalizedFacet, toggleFacetValue } from '~/utils/discovery'
+import type { CatalogToggleKey, FacetOption, FilterGroup, FilterKey, ProductFacets } from '~/utils/discovery'
 import { collectionPath, storefrontUrl, upstreamHttpStatus } from '~/utils/seo'
 
 type CatalogProduct = InstanceType<typeof ProductCard>['$props']['product']
@@ -26,11 +26,17 @@ const queryString = (key: string) => {
 }
 const search = computed(() => normalizeDiscoverySearch(queryString('search')))
 const selected = computed<Record<FilterKey, string>>(() => ({
-  category: normalizedFacet(queryString('category')),
-  size: normalizedFacet(queryString('size')),
+  // category/size/color are multi-select, comma-joined (backend contract);
+  // fabric/piece stay single-select.
+  category: facetList(queryString('category')).join(','),
+  size: facetList(queryString('size')).join(','),
   fabric_type: normalizedFacet(queryString('fabric_type')),
   piece_type: normalizedFacet(queryString('piece_type')),
-  color: normalizedFacet(queryString('color')),
+  color: facetList(queryString('color')).join(','),
+}))
+const toggles = computed<Record<CatalogToggleKey, boolean>>(() => ({
+  in_stock: catalogToggleEnabled(queryString('in_stock')),
+  on_sale: catalogToggleEnabled(queryString('on_sale')),
 }))
 const minPrice = computed(() => queryString('min_price'))
 const maxPrice = computed(() => queryString('max_price'))
@@ -47,9 +53,10 @@ const params = computed(() => ({
     min_price: minPrice.value,
     max_price: maxPrice.value,
   }).filter(([, value]) => value)),
+  ...catalogToggleParams(toggles.value),
 }))
 const facetParams = computed(() => ({
-  category: selected.value.category || undefined, search: search.value || undefined,
+  category: facetList(selected.value.category)[0] || undefined, search: search.value || undefined,
 }))
 
 const [catalog, facetData, categoryData] = await Promise.all([
@@ -85,21 +92,30 @@ const validCatalog = computed(() => {
 const catalogFailed = computed(() => Boolean(catalog.error.value)
   || (catalog.status.value === 'success' && !validCatalog.value))
 const meta = computed(() => catalog.data.value?.meta || { current_page: 1, last_page: 1, total: 0 })
-const activeChips = computed(() => groups.value.flatMap(group => {
-  const value = selected.value[group.key]
-  if (!value) return []
-  const label = group.options.find(option => option.id === value)?.label || value
-  return [{ key: group.key, text: `${tr(group.name)}: ${tr(label)}` }]
-}))
-const filterCount = computed(() => activeChips.value.length + Number(Boolean(minPrice.value || maxPrice.value)))
+const activeChips = computed(() => groups.value.flatMap(group =>
+  facetList(selected.value[group.key]).map((value) => {
+    const label = group.options.find(option => option.id === value)?.label || value
+    return { key: group.key, value, text: `${tr(group.name)}: ${tr(label)}` }
+  }),
+))
+const toggleChips = computed(() => [
+  ...(toggles.value.in_stock ? [{ key: 'in_stock' as CatalogToggleKey, text: tr('In stock only') }] : []),
+  ...(toggles.value.on_sale ? [{ key: 'on_sale' as CatalogToggleKey, text: tr('On sale only') }] : []),
+])
+const filterCount = computed(() => activeChips.value.length + toggleChips.value.length + Number(Boolean(minPrice.value || maxPrice.value)))
 const pageTitle = computed(() => {
   if (search.value) return tr("Search results for “{query}”", { query: search.value })
-  return tr(categories.value.find(category => category.id === selected.value.category)?.label || 'Ready-to-Wear Collection')
+  const chosen = facetList(selected.value.category)
+  return tr(chosen.length === 1
+    ? categories.value.find(category => category.id === chosen[0])?.label || 'Ready-to-Wear Collection'
+    : 'Ready-to-Wear Collection')
 })
 const title = computed(() => `${pageTitle.value}${page.value > 1 ? ` – Page ${page.value}` : ''} | K. Fabrics`)
 const adHocFilters = computed(() => Boolean(
   selected.value.size || selected.value.fabric_type || selected.value.piece_type
-    || selected.value.color || minPrice.value || maxPrice.value,
+    || selected.value.color || minPrice.value || maxPrice.value
+    || toggles.value.in_stock || toggles.value.on_sale
+    || facetList(selected.value.category).length > 1,
 ))
 const shopStatus = computed<200 | 400 | 404 | 503>(() => {
   if (catalogFailed.value) {
@@ -142,6 +158,7 @@ function patchQuery(changes: Record<string, string>, resetPage = true) {
   return router.push({ query: next })
 }
 const changeFilter = (key: FilterKey, value: string) => void patchQuery({ [key]: value })
+const changeToggle = (key: CatalogToggleKey, enabled: boolean) => void patchQuery({ [key]: enabled ? '1' : '' })
 const changeSort = (event: Event) => void patchQuery({ sort: (event.target as HTMLSelectElement).value })
 function pageLocation(value: number) {
   const query: LocationQueryRaw = Object.fromEntries(Object.entries({
@@ -149,6 +166,7 @@ function pageLocation(value: number) {
     search: search.value,
     min_price: minPrice.value,
     max_price: maxPrice.value,
+    ...catalogToggleParams(toggles.value),
     sort: sort.value === defaultCatalogSort(search.value) ? '' : sort.value,
     page: value > 1 ? String(value) : '',
   }).filter(([, value]) => value))
@@ -156,7 +174,7 @@ function pageLocation(value: number) {
 }
 const changePage = (value: number) => void router.push(pageLocation(value))
 const changePrice = (min: string, max: string) => { void patchQuery({ min_price: min, max_price: max }); closeFilters() }
-const clearFilters = () => { void patchQuery({ category: '', size: '', fabric_type: '', piece_type: '', color: '', min_price: '', max_price: '' }); closeFilters() }
+const clearFilters = () => { void patchQuery({ category: '', size: '', fabric_type: '', piece_type: '', color: '', min_price: '', max_price: '', in_stock: '', on_sale: '' }); closeFilters() }
 const retryFacets = () => { void facetData.refresh(); if (categoryData.error.value) void categoryData.refresh() }
 
 </script>
@@ -194,8 +212,11 @@ const retryFacets = () => { void facetData.refresh(); if (categoryData.error.val
 
         <ul v-if="activeChips.length || minPrice || maxPrice || search" :aria-label="$tr('Active filters')" class="flex flex-wrap gap-2">
           <li v-if="search" class="max-w-full"><button type="button" class="catalog-outline break-words max-w-full" :aria-label="$tr('Remove search')" @click="patchQuery({ search: '', sort: '' })">{{ $tr("Search:") }} {{ search }} <span aria-hidden="true">×</span></button></li>
-          <li v-for="chip in activeChips" :key="chip.key" class="max-w-full">
-            <button type="button" :aria-label="$tr('Remove filter {arg0}', { arg0: chip.text })" class="catalog-outline break-words max-w-full" @click="changeFilter(chip.key, '')">{{ chip.text }} <span aria-hidden="true">×</span></button>
+          <li v-for="chip in activeChips" :key="`${chip.key}-${chip.value}`" class="max-w-full">
+            <button type="button" :aria-label="$tr('Remove filter {arg0}', { arg0: chip.text })" class="catalog-outline break-words max-w-full" @click="changeFilter(chip.key, toggleFacetValue(selected[chip.key], chip.value, false))">{{ chip.text }} <span aria-hidden="true">×</span></button>
+          </li>
+          <li v-for="chip in toggleChips" :key="chip.key" class="max-w-full">
+            <button type="button" :aria-label="$tr('Remove filter {arg0}', { arg0: chip.text })" class="catalog-outline break-words max-w-full" @click="changeToggle(chip.key, false)">{{ chip.text }} <span aria-hidden="true">×</span></button>
           </li>
           <li v-if="minPrice || maxPrice"><button type="button" class="catalog-outline" :aria-label="$tr('Remove price range')" @click="changePrice('', '')">{{ $tr("Price:") }} {{ minPrice || '0' }}–{{ maxPrice || 'any' }} <span aria-hidden="true">×</span></button></li>
           <li v-if="filterCount"><button type="button" class="catalog-outline underline" @click="clearFilters">{{ $tr("Clear filters") }}</button></li>
@@ -206,8 +227,8 @@ const retryFacets = () => { void facetData.refresh(); if (categoryData.error.val
     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-8">
       <aside :aria-label="$tr('Catalog filters')" class="hidden lg:block">
         <CatalogFilters :groups="groups" :selected="selected" :min-price="minPrice" :max-price="maxPrice"
-          :facets-pending="facetData.pending.value" :facets-failed="Boolean(facetData.error.value)"
-          @retry="retryFacets" @change="changeFilter" @price="changePrice" />
+          :facets-pending="facetData.pending.value" :facets-failed="Boolean(facetData.error.value)" :toggles="toggles"
+          @retry="retryFacets" @change="changeFilter" @price="changePrice" @toggle="changeToggle" />
       </aside>
 
       <section class="min-w-0" :aria-label="$tr('Product results')" :aria-busy="catalog.pending.value">
@@ -253,8 +274,8 @@ const retryFacets = () => { void facetData.refresh(); if (categoryData.error.val
           <button data-dialog-initial-focus type="button" class="catalog-outline" :aria-label="$tr('Close filters')" @click="closeFilters">{{ $tr("Close") }}</button>
         </div>
         <CatalogFilters :groups="groups" :selected="selected" :min-price="minPrice" :max-price="maxPrice"
-          :facets-pending="facetData.pending.value" :facets-failed="Boolean(facetData.error.value)"
-          @retry="retryFacets" @change="changeFilter" @price="changePrice" />
+          :facets-pending="facetData.pending.value" :facets-failed="Boolean(facetData.error.value)" :toggles="toggles"
+          @retry="retryFacets" @change="changeFilter" @price="changePrice" @toggle="changeToggle" />
         <div class="mt-5 flex flex-wrap gap-2"><button type="button" class="catalog-outline" @click="closeFilters">{{ $tr("Show products") }}</button>
           <button v-if="filterCount" type="button" class="catalog-outline" @click="clearFilters">{{ $tr("Clear filters") }}</button></div>
       </div>
@@ -264,6 +285,6 @@ const retryFacets = () => { void facetData.refresh(); if (categoryData.error.val
 
 <style scoped>
 dialog { width: min(25rem, calc(100% - 2rem)); }
-.catalog-outline { @apply border border-brand-charcoal bg-white px-3 py-2 text-sm disabled:opacity-50; }
+.catalog-outline { @apply inline-flex min-h-11 items-center justify-center border border-brand-charcoal bg-white px-3.5 py-2.5 text-sm font-medium disabled:opacity-50; }
 :where(button, select, a):focus-visible { outline: 2px solid #202020; outline-offset: 3px; }
 </style>

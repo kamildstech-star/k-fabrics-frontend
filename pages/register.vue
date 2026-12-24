@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 import { isEmailUnverified } from '~/utils/email-verification'
+import { safeRedirectPath } from '~/utils/auth-redirect'
 
 useSeoMeta({ title: 'Create account | K. Fabrics Studio', robots: 'noindex, nofollow' })
 const auth = useAuthStore()
 const router = useRouter()
+const route = useRoute()
 
 const form = reactive({
   name: '',
@@ -48,7 +50,7 @@ const handleRegister = async () => {
       verificationNotice.value = true
       return
     }
-    router.push('/account')
+    await router.push(safeRedirectPath(route.query.redirect))
   } catch (err: any) {
     errorMsg.value = err.message || 'Registration failed. Please check your information.'
   } finally {
@@ -62,7 +64,7 @@ const handleRegister = async () => {
     <div class="max-w-md w-full border border-brand-border bg-brand-cream/40 p-8 sm:p-10 shadow-sm">
       <!-- Header -->
       <div class="text-center mb-8">
-        <span class="text-[10px] uppercase tracking-[0.3em] text-brand-gold font-semibold block mb-1">
+        <span class="text-[13px] uppercase tracking-[0.3em] text-brand-gold font-semibold block mb-1">
           {{ $tr("Join the Atelier") }}
         </span>
         <h1 class="font-serif text-3xl font-bold text-brand-charcoal">
@@ -85,8 +87,8 @@ const handleRegister = async () => {
         </p>
         <EmailVerificationBanner />
         <NuxtLink
-          to="/account"
-          class="inline-block px-8 py-3.5 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
+          :to="safeRedirectPath(route.query.redirect)"
+          class="inline-block px-8 py-3.5 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors"
         >
           {{ $tr("Continue to my account") }}
         </NuxtLink>
@@ -95,7 +97,7 @@ const handleRegister = async () => {
       <!-- Register Form -->
       <form v-else class="space-y-4" @submit.prevent="handleRegister">
         <div>
-          <label for="signup-name" class="text-[10px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
+          <label for="signup-name" class="text-[13px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
             {{ $tr("Full Name *") }}
           </label>
           <input
@@ -110,7 +112,7 @@ const handleRegister = async () => {
         </div>
 
         <div>
-          <label for="signup-email" class="text-[10px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
+          <label for="signup-email" class="text-[13px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
             {{ $tr("Email Address *") }}
           </label>
           <input dir="ltr"
@@ -125,7 +127,7 @@ const handleRegister = async () => {
         </div>
 
         <div>
-          <label for="signup-phone" class="text-[10px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
+          <label for="signup-phone" class="text-[13px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
             {{ $tr("Phone Number (WhatsApp)") }}
           </label>
           <input dir="ltr"
@@ -139,7 +141,7 @@ const handleRegister = async () => {
         </div>
 
         <div>
-          <label for="signup-password" class="text-[10px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
+          <label for="signup-password" class="text-[13px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
             {{ $tr("Password *") }}
           </label>
           <input dir="ltr"
@@ -156,7 +158,7 @@ const handleRegister = async () => {
         </div>
 
         <div>
-          <label for="signup-password_confirmation" class="text-[10px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
+          <label for="signup-password_confirmation" class="text-[13px] uppercase tracking-luxury text-brand-charcoal font-semibold block mb-1">
             {{ $tr("Confirm Password *") }}
           </label>
           <input dir="ltr"
@@ -173,7 +175,7 @@ const handleRegister = async () => {
         <button
           type="submit"
           :disabled="isSubmitting"
-          class="w-full py-4 mt-2 bg-brand-charcoal text-white text-xs uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors duration-200 disabled:opacity-50 shadow-md"
+          class="w-full py-4 mt-2 bg-brand-charcoal text-white text-[13px] uppercase tracking-luxury font-medium hover:bg-brand-gold transition-colors duration-200 disabled:opacity-50 shadow-md"
         >
           <span v-if="isSubmitting">{{ $tr("Creating Account...") }}</span>
           <span v-else>{{ $tr("Register Profile") }}</span>

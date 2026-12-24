@@ -34,3 +34,34 @@ export function priceRange(min: string, max: string) {
   }
   return { min, max }
 }
+
+/** Availability / sale toggles travel as `in_stock=1` / `on_sale=1` query params. */
+export type CatalogToggleKey = 'in_stock' | 'on_sale'
+export const catalogToggleKeys: CatalogToggleKey[] = ['in_stock', 'on_sale']
+
+export function catalogToggleEnabled(value: string): boolean {
+  return value === '1' || value.toLowerCase() === 'true'
+}
+
+/** Query params for the products API; disabled toggles send nothing. */
+export function catalogToggleParams(toggles: Record<CatalogToggleKey, boolean>): Record<string, string> {
+  return Object.fromEntries(
+    catalogToggleKeys.filter(key => toggles[key]).map(key => [key, '1']),
+  )
+}
+
+/** Multi-select facets travel comma-joined: `category=pret,festive-edit`. */
+export const multiSelectFilterKeys: FilterKey[] = ['category', 'size', 'color']
+
+export function facetList(value: string): string[] {
+  return [...new Set(value.split(',').map(part => normalizedFacet(part)).filter(Boolean))]
+}
+
+export function toggleFacetValue(current: string, option: string, enabled: boolean): string {
+  const values = facetList(current)
+  const normalized = normalizedFacet(option)
+  const next = enabled
+    ? [...new Set([...values, normalized])]
+    : values.filter(value => value !== normalized)
+  return next.join(',')
+}

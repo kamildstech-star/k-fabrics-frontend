@@ -5,8 +5,8 @@ import { apiError, apiStatus } from '~/utils/api-error'
 import { asciiDigits, formatPakistanDeadline, pendingCodDeadlineCopy } from '~/utils/checkout-localization'
 import { checkoutAttemptStorageKey, checkoutMarker, isOriginalCheckoutBag, readCheckoutMarker } from '~/utils/pending-checkout'
 import type { PendingCheckout } from '~/utils/pending-checkout'
-import { checkoutCart, formatPrice, orderForm } from '~/utils/checkout'
-import type { CheckoutCustomer, CheckoutQuote, PlacedOrder } from '~/utils/checkout'
+import { checkoutCart, checkoutFieldErrorsFromApi, formatPrice, orderForm, validateCheckoutCustomer } from '~/utils/checkout'
+import type { CheckoutCustomer, CheckoutFieldErrors, CheckoutFieldName, CheckoutQuote, PlacedOrder } from '~/utils/checkout'
 import { normalizeAdvancePayment, paymentSplit } from '~/utils/advance-payment'
 import { analyticsItem } from '~/utils/analytics'
 import { captchaConfig, captchaFailedCopy, checkoutGuardCopy, checkoutGuardError } from '~/utils/bot-check'
@@ -32,10 +32,45 @@ const customer = reactive<CheckoutCustomer>({
   customer_phone: '',
   customer_email: '',
   shipping_address: '',
+  shipping_area_landmark: '',
   city: '',
+  alternate_phone: '',
   notes: '',
   payment_method: '',
 })
+
+// Inline field errors: client validation before sending, backend 422
+// messages mapped back under their inputs afterwards. The terms/returns
+// acknowledgement must be ticked before an order can go through.
+const fieldErrors = ref<CheckoutFieldErrors>({})
+const termsAccepted = ref(false)
+const fieldInputIds: Record<string, string> = {
+  customer_name: 'customer-name',
+  customer_phone: 'customer-phone',
+  alternate_phone: 'customer-alternate-phone',
+  customer_email: 'customer-email',
+  shipping_address: 'customer-address',
+  shipping_area_landmark: 'customer-landmark',
+  city: 'customer-city',
+  notes: 'customer-notes',
+  payment_method: 'payment-method-heading',
+  terms: 'terms-accepted',
+}
+function validateField(field: CheckoutFieldName | 'terms') {
+  const errors = validateCheckoutCustomer(customer, { termsAccepted: termsAccepted.value })
+  fieldErrors.value = { ...fieldErrors.value, [field]: errors[field] }
+}
+function clearFieldError(field: CheckoutFieldName | 'terms') {
+  if (fieldErrors.value[field]) fieldErrors.value = { ...fieldErrors.value, [field]: undefined }
+}
+async function focusFirstFieldError() {
+  await nextTick()
+  const first = Object.keys(fieldInputIds).find(field => fieldErrors.value[field as keyof CheckoutFieldErrors])
+  if (!first) return
+  const node = document.getElementById(fieldInputIds[first]!)
+  node?.focus({ preventScroll: true })
+  node?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+}
 
 const verifiedCities = computed(() => delivery.value?.coverage_mode === 'verified_list' ? delivery.value.cities : [])
 const cityKnown = computed(() => !verifiedCities.value.length || verifiedCities.value.some(city => city.id === customer.city))
@@ -124,7 +159,9 @@ async function acceptOrder(received: PlacedOrder, marker?: PendingCheckout) {
   if (!received?.order_number) throw new Error('No order receipt returned')
   // Keep the receipt in page memory only; the persisted marker contains no buyer details.
   pendingOrder.value = received
-  Object.assign(customer, { customer_name: '', customer_phone: '', customer_email: '', shipping_address: '', city: '', notes: '' })
+  Object.assign(customer, { customer_name: '', customer_phone: '', customer_email: '', shipping_address: '', shipping_area_landmark: '', city: '', alternate_phone: '', notes: '' })
+  fieldErrors.value = {}
+  termsAccepted.value = false
   if (!marker || isOriginalCheckoutBag(marker, cart.items)) cart.clearCart()
   clearRecoveryMarker()
   submission = undefined
@@ -357,6 +394,13 @@ const submitDisabled = computed(() => recoveryOnly.value || recoveryBusy.value |
 
 const placeOrder = async () => {
   if (submitDisabled.value || !quote.value) return
+  fieldErrors.value = validateCheckoutCustomer(customer, { termsAccepted: termsAccepted.value })
+  if (Object.values(fieldErrors.value).some(Boolean)) {
+    submitError.value = 'Please check the highlighted fields and try again.'
+    submitErrorWhatsapp.value = false
+    await focusFirstFieldError()
+    return
+  }
   const form = orderFormSafely(quote.value)
   if (!form) return
   submitting.value = true
@@ -431,7 +475,16 @@ const placeOrder = async () => {
         submitError.value = checkoutGuardCopy
         submitErrorWhatsapp.value = true
       } else {
-        submitError.value = apiError(error, 'Could not place the order. Check your details and try again.')
+        // Backend 422: each message goes under its own field; anything
+        // that is not a form field stays in the summary alert.
+        const mapped = checkoutFieldErrorsFromApi(data?.errors)
+        if (Object.keys(mapped.fieldErrors).length) {
+          fieldErrors.value = { ...fieldErrors.value, ...mapped.fieldErrors }
+          submitError.value = mapped.otherMessages[0] || 'Please check the highlighted fields and try again.'
+          void focusFirstFieldError()
+        } else {
+          submitError.value = apiError(error, 'Could not place the order. Check your details and try again.')
+        }
       }
       if (data?.errors?.verification_token) resetOtp()
       if (status === 422 && !guard) void updateQuote()
@@ -508,12 +561,14 @@ onMounted(async () => {
   customer.customer_phone ||= auth.user.phone || ''
   customer.customer_email ||= auth.user.email
   try {
-    const response = await auth.apiFetch<{ data: Array<{ address: string; city: string; phone?: string; is_default: boolean }> }>('/user/addresses')
+    const response = await auth.apiFetch<{ data: Array<{ address: string; city: string; phone?: string; is_default: boolean; shipping_area_landmark?: string; area_landmark?: string; alternate_phone?: string }> }>('/user/addresses')
     const address = response.data.find(item => item.is_default) || response.data[0]
     if (address) {
       customer.shipping_address ||= address.address
       customer.city ||= address.city
       customer.customer_phone ||= address.phone || ''
+      customer.shipping_area_landmark ||= address.shipping_area_landmark || address.area_landmark || ''
+      customer.alternate_phone ||= address.alternate_phone || ''
     }
   } catch {
     // Guest entry fields remain available when a saved address cannot be retrieved.
@@ -532,7 +587,7 @@ onBeforeUnmount(() => {
 <template>
   <div class="bg-brand-white min-h-screen py-10 sm:py-16">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <nav :aria-label="$tr('Breadcrumb')" class="flex items-center gap-2 text-xs uppercase text-brand-muted mb-8">
+      <nav :aria-label="$tr('Breadcrumb')" class="flex items-center gap-2 text-[13px] uppercase text-brand-muted mb-8">
         <NuxtLink to="/">{{ $tr("Home") }}</NuxtLink><span aria-hidden="true">/</span>
         <NuxtLink to="/shop">{{ $tr("Shop") }}</NuxtLink><span aria-hidden="true">/</span>
         <span aria-current="page" class="font-semibold text-brand-charcoal">{{ $tr("Checkout") }}</span>
@@ -601,7 +656,7 @@ onBeforeUnmount(() => {
         <NuxtLink to="/shop" class="inline-block primary-action">{{ $tr("Explore the collection") }}</NuxtLink>
       </section>
 
-      <form v-else class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12" @submit.prevent="placeOrder">
+      <form v-else class="grid grid-cols-1 lg:grid-cols-12 gap-7 lg:gap-12 pb-28 lg:pb-0" novalidate @submit.prevent="placeOrder">
         <!-- Honeypot: invisible to humans and screen readers, never tabbable.
              Only automated form-fillers complete it; the backend checks it. -->
         <div class="honeypot" aria-hidden="true">
@@ -635,38 +690,74 @@ onBeforeUnmount(() => {
               </dl>
               <p v-else class="text-sm">{{ quoteError ? $tr("Order total unavailable") : $tr("Checking your order total…") }}</p>
             </div>
-            <a href="#order-summary" class="inline-block py-1 text-sm underline underline-offset-4">{{ $tr("View items, shipping and discounts") }}</a>
+            <a href="#order-summary" class="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4">{{ $tr("View items, shipping and discounts") }}</a>
           </div>
           <fieldset class="space-y-4" :disabled="submitting || retryWithSameDetails">
-            <legend class="font-serif font-bold mb-3">{{ $tr("1. Contact and delivery details") }}</legend>
+            <legend class="font-serif text-lg font-bold mb-3">{{ $tr("1. Contact and delivery details") }}</legend>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div><label for="customer-name">{{ $tr("Full name *") }}</label><input id="customer-name" v-model="customer.customer_name" class="checkout-input" autocomplete="name" maxlength="255" required></div>
-              <div><label for="customer-phone">{{ $tr("Mobile phone *") }}</label><input dir="ltr" id="customer-phone" v-model="customer.customer_phone" class="checkout-input" type="tel" autocomplete="tel" maxlength="50" required></div>
-              <div><label for="customer-email">{{ $tr("Email (optional)") }}</label><input dir="ltr" id="customer-email" v-model="customer.customer_email" class="checkout-input" type="email" autocomplete="email" maxlength="255"></div>
               <div>
-                <label for="customer-city">{{ $tr("City *") }}</label>
-                <select v-if="verifiedCities.length" id="customer-city" v-model="customer.city" class="checkout-input" autocomplete="address-level2" required aria-describedby="delivery-city-note">
+                <label for="customer-name" class="checkout-label">{{ $tr("Full name *") }}</label>
+                <input id="customer-name" v-model="customer.customer_name" class="checkout-input" :class="{ 'checkout-input-error': fieldErrors.customer_name }" autocomplete="name" maxlength="255" aria-required="true" :aria-invalid="Boolean(fieldErrors.customer_name)" :aria-describedby="fieldErrors.customer_name ? 'customer-name-error' : undefined" @blur="validateField('customer_name')" @input="clearFieldError('customer_name')">
+                <p v-if="fieldErrors.customer_name" id="customer-name-error" role="alert" class="field-error">{{ $tr(fieldErrors.customer_name || '') }}</p>
+              </div>
+              <div>
+                <label for="customer-phone" class="checkout-label">{{ $tr("Mobile phone *") }}</label>
+                <input dir="ltr" id="customer-phone" v-model="customer.customer_phone" class="checkout-input" :class="{ 'checkout-input-error': fieldErrors.customer_phone }" type="tel" inputmode="tel" autocomplete="tel" maxlength="50" aria-required="true" :aria-invalid="Boolean(fieldErrors.customer_phone)" :aria-describedby="fieldErrors.customer_phone ? 'customer-phone-error' : undefined" @blur="validateField('customer_phone')" @input="clearFieldError('customer_phone')">
+                <p v-if="fieldErrors.customer_phone" id="customer-phone-error" role="alert" class="field-error">{{ $tr(fieldErrors.customer_phone || '') }}</p>
+              </div>
+              <div>
+                <label for="customer-alternate-phone" class="checkout-label">{{ $tr("Alternate phone (optional)") }}</label>
+                <input dir="ltr" id="customer-alternate-phone" v-model="customer.alternate_phone" class="checkout-input" :class="{ 'checkout-input-error': fieldErrors.alternate_phone }" type="tel" inputmode="tel" autocomplete="tel" maxlength="50" :aria-invalid="Boolean(fieldErrors.alternate_phone)" :aria-describedby="fieldErrors.alternate_phone ? 'customer-alternate-phone-error' : 'customer-alternate-phone-hint'" @blur="validateField('alternate_phone')" @input="clearFieldError('alternate_phone')">
+                <p v-if="fieldErrors.alternate_phone" id="customer-alternate-phone-error" role="alert" class="field-error">{{ $tr(fieldErrors.alternate_phone || '') }}</p>
+                <p v-else id="customer-alternate-phone-hint" class="field-hint">{{ $tr("Another number the rider can call if your mobile is busy or switched off.") }}</p>
+              </div>
+              <div>
+                <label for="customer-email" class="checkout-label">{{ $tr("Email (optional)") }}</label>
+                <input dir="ltr" id="customer-email" v-model="customer.customer_email" class="checkout-input" :class="{ 'checkout-input-error': fieldErrors.customer_email }" type="email" inputmode="email" autocomplete="email" maxlength="255" :aria-invalid="Boolean(fieldErrors.customer_email)" :aria-describedby="fieldErrors.customer_email ? 'customer-email-error' : undefined" @blur="validateField('customer_email')" @input="clearFieldError('customer_email')">
+                <p v-if="fieldErrors.customer_email" id="customer-email-error" role="alert" class="field-error">{{ $tr(fieldErrors.customer_email || '') }}</p>
+              </div>
+            </div>
+            <div>
+              <label for="customer-address" class="checkout-label">{{ $tr("Street address *") }}</label>
+              <textarea id="customer-address" v-model="customer.shipping_address" class="checkout-input" :class="{ 'checkout-input-error': fieldErrors.shipping_address }" autocomplete="street-address" rows="2" maxlength="500" aria-required="true" :aria-invalid="Boolean(fieldErrors.shipping_address)" :aria-describedby="fieldErrors.shipping_address ? 'customer-address-error' : undefined" @blur="validateField('shipping_address')" @input="clearFieldError('shipping_address')" />
+              <p v-if="fieldErrors.shipping_address" id="customer-address-error" role="alert" class="field-error">{{ $tr(fieldErrors.shipping_address || '') }}</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="customer-landmark" class="checkout-label">{{ $tr("Area / nearby landmark (optional)") }}</label>
+                <input id="customer-landmark" v-model="customer.shipping_area_landmark" class="checkout-input" :class="{ 'checkout-input-error': fieldErrors.shipping_area_landmark }" autocomplete="address-line2" maxlength="255" :aria-invalid="Boolean(fieldErrors.shipping_area_landmark)" :aria-describedby="fieldErrors.shipping_area_landmark ? 'customer-landmark-error' : 'customer-landmark-hint'" @blur="validateField('shipping_area_landmark')" @input="clearFieldError('shipping_area_landmark')">
+                <p v-if="fieldErrors.shipping_area_landmark" id="customer-landmark-error" role="alert" class="field-error">{{ $tr(fieldErrors.shipping_area_landmark || '') }}</p>
+                <p v-else id="customer-landmark-hint" class="field-hint">{{ $tr("For example: near the main bazaar, opposite the school — it helps the rider find you.") }}</p>
+              </div>
+              <div>
+                <label for="customer-city" class="checkout-label">{{ $tr("City *") }}</label>
+                <select v-if="verifiedCities.length" id="customer-city" v-model="customer.city" class="checkout-input" :class="{ 'checkout-input-error': fieldErrors.city }" autocomplete="address-level2" aria-required="true" :aria-invalid="Boolean(fieldErrors.city)" :aria-describedby="fieldErrors.city ? 'customer-city-error' : 'delivery-city-note'" @blur="validateField('city')" @change="clearFieldError('city')">
                   <option disabled value="">{{ $tr("Choose a delivery city") }}</option>
                   <option v-for="city in verifiedCities" :key="city.id" :value="city.id">{{ city.label }}</option>
                 </select>
-                <input v-else id="customer-city" v-model="customer.city" class="checkout-input" autocomplete="address-level2" maxlength="100" aria-describedby="delivery-city-note" :disabled="deliveryStatus === 'pending'" required>
-                <p id="delivery-city-note" class="text-xs text-brand-muted mt-1">
+                <input v-else id="customer-city" v-model="customer.city" class="checkout-input" :class="{ 'checkout-input-error': fieldErrors.city }" autocomplete="address-level2" maxlength="100" aria-required="true" :aria-invalid="Boolean(fieldErrors.city)" :aria-describedby="fieldErrors.city ? 'customer-city-error' : 'delivery-city-note'" :disabled="deliveryStatus === 'pending'" @blur="validateField('city')" @input="clearFieldError('city')">
+                <p v-if="fieldErrors.city" id="customer-city-error" role="alert" class="field-error">{{ $tr(fieldErrors.city || '') }}</p>
+                <p v-else id="delivery-city-note" class="field-hint">
                   {{ deliveryStatus === 'pending' ? $tr("Checking delivery coverage…")
                     : verifiedCities.length ? $tr("Choose a supported city. The store confirms the delivery estimate before dispatch.")
                     : $tr("The store confirms address coverage and the delivery estimate before dispatch.") }}
                 </p>
               </div>
             </div>
-            <div><label for="customer-address">{{ $tr("Street address *") }}</label><textarea id="customer-address" v-model="customer.shipping_address" class="checkout-input" autocomplete="street-address" rows="2" maxlength="500" required /></div>
-            <div><label for="customer-notes">{{ $tr("Delivery notes (optional)") }}</label><textarea id="customer-notes" v-model="customer.notes" class="checkout-input" rows="2" maxlength="1000" /></div>
+            <div>
+              <label for="customer-notes" class="checkout-label">{{ $tr("Delivery notes (optional)") }}</label>
+              <textarea id="customer-notes" v-model="customer.notes" class="checkout-input" :class="{ 'checkout-input-error': fieldErrors.notes }" rows="2" maxlength="1000" :aria-invalid="Boolean(fieldErrors.notes)" :aria-describedby="fieldErrors.notes ? 'customer-notes-error' : undefined" @input="clearFieldError('notes')" />
+              <p v-if="fieldErrors.notes" id="customer-notes-error" role="alert" class="field-error">{{ $tr(fieldErrors.notes || '') }}</p>
+            </div>
           </fieldset>
 
           <fieldset class="space-y-3" :disabled="submitting || retryWithSameDetails">
-            <legend class="font-serif font-bold mb-3">{{ $tr("2. Payment method") }}</legend>
-            <label v-for="option in quote?.payment_options || []" :key="option.id" class="flex items-center gap-3 border border-brand-border p-4 cursor-pointer">
-              <input v-model="customer.payment_method" name="payment_method" type="radio" :value="option.id" class="accent-brand-charcoal">
+            <legend id="payment-method-heading" tabindex="-1" class="font-serif text-lg font-bold mb-3">{{ $tr("2. Payment method") }}</legend>
+            <label v-for="option in quote?.payment_options || []" :key="option.id" class="flex min-h-11 items-center gap-3 border border-brand-border p-4 cursor-pointer text-base">
+              <input v-model="customer.payment_method" name="payment_method" type="radio" :value="option.id" class="accent-brand-charcoal" @change="clearFieldError('payment_method')">
               <span>{{ $tr(option.label) }}</span>
             </label>
+            <p v-if="fieldErrors.payment_method" role="alert" class="field-error">{{ $tr(fieldErrors.payment_method || '') }}</p>
             <p v-if="quote && !quote.payment_options.length" role="alert" class="border border-brand-border bg-brand-cream p-4">{{ $tr(quote.checkout_block_reason || "No payment method is available for this bag.") }}</p>
             <div v-else-if="quote && quoteSplit.kind === 'advance'" class="text-sm bg-brand-cream border border-brand-border p-4 space-y-3">
               <p>{{ $tr("Custom fit orders take a 30% advance by JazzCash, Easypaisa or bank transfer. After placing the order, pay the advance and submit your payment screenshot and transaction ID; stitching starts only after we verify it. The remaining 70% is cash on delivery.") }}</p>
@@ -722,13 +813,13 @@ onBeforeUnmount(() => {
               <button type="button" class="outline-action" :disabled="quoteLoading || submitting || retryWithSameDetails" @click="removeCoupon">{{ $tr("Remove promo code") }}</button>
             </div>
             <template v-else>
-              <label for="promo-code">{{ $tr("Promo code (optional)") }}</label>
+              <label for="promo-code" class="checkout-label">{{ $tr("Promo code (optional)") }}</label>
               <div class="flex gap-2">
                 <input dir="ltr" id="promo-code" v-model="couponInput" class="checkout-input !mt-0 min-w-0" maxlength="50" @keydown.enter.prevent="applyCoupon">
                 <button type="button" class="outline-action" :disabled="quoteLoading || submitting || retryWithSameDetails || !couponInput.trim()" @click="applyCoupon">{{ $tr("Apply") }}</button>
               </div>
             </template>
-            <p v-if="couponError" role="alert" class="text-sm text-red-800">{{ $tr(couponError) }}</p>
+            <p v-if="couponError" role="alert" class="text-sm font-medium text-red-800">{{ $tr(couponError) }}</p>
           </div>
 
           <p v-if="quoteLoading" role="status">{{ $tr("Checking prices and availability…") }}</p>
@@ -736,11 +827,11 @@ onBeforeUnmount(() => {
             <p>{{ $tr(quoteError) }}</p>
             <button type="button" class="outline-action" @click="updateQuote()">{{ $tr("Retry price check") }}</button>
           </div>
-          <dl v-if="quote" class="space-y-2 border-t border-brand-border pt-3">
+          <dl v-if="quote" class="space-y-2.5 border-t border-brand-border pt-3 text-base">
             <div class="flex justify-between"><dt>{{ $tr("Subtotal") }}</dt><dd>{{ formatPrice(quote.subtotal) }}</dd></div>
             <div class="flex justify-between"><dt>{{ $tr("Shipping") }}</dt><dd>{{ formatPrice(quote.shipping_fee) }}</dd></div>
             <div v-if="Number(quote.discount_amount) > 0" class="flex justify-between"><dt>{{ $tr("Discount") }}</dt><dd>−{{ formatPrice(quote.discount_amount) }}</dd></div>
-            <div class="flex justify-between font-bold text-lg"><dt>{{ $tr("Total") }}</dt><dd>{{ formatPrice(quote.total_amount) }}</dd></div>
+            <div class="flex justify-between font-bold text-xl"><dt>{{ $tr("Total") }}</dt><dd>{{ formatPrice(quote.total_amount) }}</dd></div>
             <template v-if="quoteSplit.kind === 'advance'">
               <div class="flex flex-wrap justify-between gap-x-4 gap-y-1"><dt>{{ $tr("Advance to pay now ({percent}%)", { percent: quoteSplit.advancePercent }) }}</dt><dd class="font-semibold">{{ formatPrice(quoteSplit.advance) }}</dd></div>
               <div class="flex flex-wrap justify-between gap-x-4 gap-y-1"><dt>{{ $tr("Balance cash on delivery ({percent}%)", { percent: 100 - quoteSplit.advancePercent }) }}</dt><dd class="font-semibold">{{ formatPrice(quoteSplit.balance) }}</dd></div>
@@ -771,10 +862,45 @@ onBeforeUnmount(() => {
               class="inline-block outline-action"
             >{{ $tr("Message us on WhatsApp") }}</a>
           </div>
+          <div class="border-t border-brand-border pt-4">
+            <label for="terms-accepted" class="flex min-h-11 cursor-pointer items-start gap-3 text-sm leading-relaxed">
+              <input
+                id="terms-accepted" v-model="termsAccepted" type="checkbox"
+                class="mt-0.5 accent-brand-charcoal"
+                :aria-invalid="Boolean(fieldErrors.terms)"
+                :aria-describedby="fieldErrors.terms ? 'terms-accepted-error' : undefined"
+                @change="clearFieldError('terms')"
+              >
+              <span>
+                {{ $tr("I agree to the") }}
+                <NuxtLink to="/policies/shipping" target="_blank" rel="noopener" class="font-semibold underline underline-offset-4">{{ $tr("delivery policy") }}</NuxtLink>
+                {{ $tr("and the") }}
+                <NuxtLink to="/policies/returns" target="_blank" rel="noopener" class="font-semibold underline underline-offset-4">{{ $tr("returns & exchanges policy") }}</NuxtLink>.
+              </span>
+            </label>
+            <p v-if="fieldErrors.terms" id="terms-accepted-error" role="alert" class="field-error">{{ $tr(fieldErrors.terms || '') }}</p>
+          </div>
           <button type="submit" :disabled="submitDisabled" class="w-full primary-action">
             {{ submitting ? $tr("Submitting order…") : retryWithSameDetails ? $tr("Retry order safely") : $tr("Place order") }}
           </button>
         </section>
+
+        <!-- Mobile sticky total + Place Order: always in thumb reach,
+             desktop keeps the summary column button only. -->
+        <div class="fixed inset-x-0 bottom-0 z-30 border-t border-brand-border bg-white/95 shadow-[0_-4px_24px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden" style="padding-bottom: env(safe-area-inset-bottom, 0px)">
+          <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
+            <div class="min-w-0 flex-1" aria-live="polite" aria-atomic="true">
+              <p class="text-[13px] leading-tight text-brand-muted">{{ $tr("Order total") }}</p>
+              <p v-if="quote && !quoteLoading" class="truncate text-lg font-bold leading-tight">{{ formatPrice(quote.total_amount) }}</p>
+              <p v-else class="truncate text-sm font-semibold leading-tight">{{ quoteError ? $tr("Order total unavailable") : $tr("Checking your order total…") }}</p>
+              <p v-if="quote && quoteSplit.kind === 'advance'" class="truncate text-[13px] leading-tight text-brand-muted">{{ $tr("Advance to pay now ({percent}%)", { percent: quoteSplit.advancePercent }) }}: {{ formatPrice(quoteSplit.advance) }}</p>
+              <p v-else-if="quote" class="truncate text-[13px] leading-tight text-brand-muted">{{ $tr("Cash on delivery") }}</p>
+            </div>
+            <button type="submit" :disabled="submitDisabled" class="primary-action min-h-12 shrink-0 px-6">
+              {{ submitting ? $tr("Submitting order…") : retryWithSameDetails ? $tr("Retry order safely") : $tr("Place order") }}
+            </button>
+          </div>
+        </div>
       </form>
     </div>
   </div>
@@ -783,8 +909,12 @@ onBeforeUnmount(() => {
 <style scoped>
 /* Off-screen honeypot: present in the DOM for bots, invisible to humans. */
 .honeypot { position: absolute; left: -9999px; top: auto; width: 1px; height: 1px; overflow: hidden; }
-.checkout-input { @apply block mt-1 w-full bg-white border border-brand-border px-3 py-2; }
-.primary-action { @apply py-3 px-5 bg-brand-charcoal text-white font-semibold disabled:opacity-50; }
-.outline-action { @apply py-2 px-3 bg-white border border-brand-charcoal text-brand-charcoal disabled:opacity-50; }
+.checkout-label { @apply block text-sm font-semibold; }
+.checkout-input { @apply block mt-1.5 w-full min-h-11 bg-white border border-brand-border px-3.5 py-3 text-base; }
+.checkout-input-error { @apply border-red-700; }
+.field-error { @apply mt-1.5 text-sm font-medium text-red-800; }
+.field-hint { @apply mt-1.5 text-sm text-brand-muted; }
+.primary-action { @apply inline-flex min-h-12 items-center justify-center py-3.5 px-5 bg-brand-charcoal text-white text-base font-semibold disabled:opacity-50; }
+.outline-action { @apply inline-flex min-h-11 items-center justify-center py-2.5 px-4 bg-white border border-brand-charcoal text-sm font-medium text-brand-charcoal disabled:opacity-50; }
 :where(input, textarea, button, a):focus-visible { outline: 2px solid #202020; outline-offset: 3px; }
 </style>

@@ -128,3 +128,24 @@ html[dir="rtl"] .storefront-dialog--left {
 [data-directional-icon]:dir(rtl) {
   scale: -1 1;
 }
+
+/* Touch targets: most customers shop on phones, often inexpensive Android
+   handsets, so every button and form field is at least ~44px tall and
+   checkboxes/radios are big enough to tap accurately. Icon-only buttons
+   additionally get explicit w-11/h-11 classes where they appear. */
+button {
+  min-height: 2.75rem;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select,
+textarea {
+  min-height: 2.75rem;
+  /* 16px stops mobile browsers auto-zooming on focus and is easier to read. */
+  font-size: 1rem;
+}
+input[type="checkbox"],
+input[type="radio"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}

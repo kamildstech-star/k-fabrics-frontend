@@ -6,6 +6,11 @@ const chatUrl = computed(() => whatsapp('Hello K. Fabrics, I have a question abo
 const analytics = useAnalytics()
 const showCookieSettings = ref(false)
 onMounted(() => { showCookieSettings.value = analytics.configured.value })
+// The floating button would cover the sticky Place Order / Add to Bag bar
+// on checkout and product pages; both already offer WhatsApp in-page.
+const route = useRoute()
+const showFloatingWhatsapp = computed(() => Boolean(chatUrl.value)
+  && !route.path.startsWith('/checkout') && !route.path.startsWith('/products/'))
 </script>
 
 <template>
@@ -18,10 +23,10 @@ onMounted(() => { showCookieSettings.value = analytics.configured.value })
           <span class="font-serif text-2xl font-bold tracking-luxury text-brand-charcoal uppercase block">
             K. Fabrics Studio
           </span>
-          <p class="text-xs text-brand-muted leading-relaxed">
+          <p class="text-sm text-brand-muted leading-relaxed">
             {{ $tr("Ready-to-wear ladies suits and custom fit, made in Faisalabad and delivered to selected major cities in Pakistan.") }}
           </p>
-          <div class="pt-2 text-xs text-brand-charcoal font-medium">
+          <div class="pt-2 text-sm text-brand-charcoal font-medium">
             <span class="text-brand-gold-decoration me-1" aria-hidden="true">●</span> {{ $tr("Flat Rs. 300 delivery to selected major cities in Pakistan") }}
           </div>
         </div>
@@ -31,7 +36,7 @@ onMounted(() => { showCookieSettings.value = analytics.configured.value })
           <h2 class="font-serif text-sm font-semibold uppercase tracking-luxury text-brand-charcoal mb-4">
             {{ $tr("Collections") }}
           </h2>
-          <ul class="space-y-2.5 text-xs text-brand-muted uppercase tracking-wider">
+          <ul class="text-sm text-brand-muted uppercase tracking-wider [&_a]:flex [&_a]:min-h-11 [&_a]:items-center">
             <li>
               <NuxtLink to="/shop?sort=newest" class="hover:text-brand-charcoal transition-colors">
                 {{ $tr("New Arrivals") }}
@@ -65,7 +70,7 @@ onMounted(() => { showCookieSettings.value = analytics.configured.value })
           <h2 class="font-serif text-sm font-semibold uppercase tracking-luxury text-brand-charcoal mb-4">
             {{ $tr("Customer Care") }}
           </h2>
-          <ul class="space-y-2.5 text-xs text-brand-muted uppercase tracking-wider">
+          <ul class="text-sm text-brand-muted uppercase tracking-wider [&_a]:flex [&_a]:min-h-11 [&_a]:items-center">
             <li>
               <NuxtLink to="/track-order" class="hover:text-brand-charcoal transition-colors">
                 {{ $tr("Track Your Order") }}
@@ -99,7 +104,7 @@ onMounted(() => { showCookieSettings.value = analytics.configured.value })
           <h2 class="font-serif text-sm font-semibold uppercase tracking-luxury text-brand-charcoal mb-4">
             {{ $tr("Concierge & Atelier") }}
           </h2>
-          <div class="space-y-3 text-xs text-brand-muted">
+          <div class="space-y-2 text-sm text-brand-muted [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
             <p>
               <strong class="text-brand-charcoal">{{ $tr("Design Studio:") }}</strong><br>
               {{ $tr("K. Fabrics Studio, Faisalabad — visits by appointment") }}
@@ -126,9 +131,9 @@ onMounted(() => { showCookieSettings.value = analytics.configured.value })
       </div>
 
       <!-- Bottom Credits -->
-      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-brand-muted space-y-4 sm:space-y-0">
+      <div class="pt-8 flex flex-col sm:flex-row items-center justify-between text-sm text-brand-muted space-y-4 sm:space-y-0">
         <p>{{ $tr("© 2026 K. Fabrics Studio. All rights reserved.") }}</p>
-        <div class="flex flex-wrap justify-center gap-x-5 gap-y-2 text-[10px] uppercase tracking-wider">
+        <div class="flex flex-wrap items-center justify-center gap-x-5 text-[13px] uppercase tracking-wider [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
           <NuxtLink to="/policies/privacy" class="hover:text-brand-charcoal transition-colors">
             {{ $tr("Privacy Policy & Terms") }}
           </NuxtLink>
@@ -152,8 +157,8 @@ onMounted(() => { showCookieSettings.value = analytics.configured.value })
 
     <!-- Floating Luxury WhatsApp Concierge Button -->
     <a
-      v-if="chatUrl"
-      :href="chatUrl"
+      v-if="showFloatingWhatsapp"
+      :href="chatUrl ?? undefined"
       target="_blank"
       rel="noopener noreferrer"
       class="fixed bottom-6 end-6 z-40 bg-[#08783D] text-white p-3.5 rounded-full shadow-xl hover:scale-105 transition-all duration-300 flex items-center justify-center group"
